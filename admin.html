@@ -80,6 +80,15 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <input id="fCgpa" type="text" placeholder="e.g. 8.25">
 <label class="check"><input id="fPhoto" type="checkbox"><span>Has photo<small>Shows the student photo in search results.</small></span></label>
 <label class="check"><input id="fBlocked" type="checkbox"><span>Block this number in direct search<small>Entering this exact number on the homepage shows the blocked poster instead of the result.</small></span></label>
+<div id="blockedEditor" class="hidden">
+<label for="fBlockMsg">Blocked Message (written on poster image)</label>
+<input id="fBlockMsg" type="text" placeholder="e.g. nuvu uppalbalu le">
+<label for="fBlockImg">Blocked Image (upload photo for this number)</label>
+<input id="fBlockImg" type="file" accept="image/*">
+<p class="hint" style="margin-top:8px">Poster preview — message is written at the bottom of your image:</p>
+<canvas id="posterPreview" width="500" height="500" style="max-width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc"></canvas>
+<button class="ghost" id="downloadPosterBtn" type="button">Download Poster Instead</button>
+</div>
 <button id="saveBtn" type="button">Save Changes</button>
 <button class="ghost" id="downloadBtn" type="button">Download data.js instead</button>
 <p class="hint" style="margin-top:12px">Note: Name and overall CGPA also update the student result page. Subject marks inside the result page are not changed here.</p>
@@ -119,7 +128,9 @@ var REPO="rajareddy7126/mohan-babu-university-results";
 var DEFAULT_PASS_HASH="240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
 var students=(window.STUDENTS_DATA||[]).slice();
 var blocked=(window.BLOCKED_ROLLS||[]).slice();
-var selected=null, oldName="", oldCgpa="";
+var blockedPosters=Object.assign({},window.BLOCKED_POSTERS||{});
+var blockedMessages=Object.assign({},window.BLOCKED_MESSAGES||{});
+var selected=null, oldName="", oldCgpa="", posterImage=null;
 function $(id){return document.getElementById(id);}
 function storedHash(){return localStorage.getItem('adminHash')||DEFAULT_PASS_HASH;}
 function sha256hex(text){
@@ -166,13 +177,88 @@ function doSearch(){
 $('searchBtn').addEventListener('click',doSearch);
 $('adminSearch').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch();});
 function selectStudent(s){
-  selected=s; oldName=s.n; oldCgpa=s.g;
+  selected=s; oldName=s.n; oldCgpa=s.g; posterImage=null;
   $('fRoll').value=s.r; $('fName').value=s.n; $('fBranch').value=s.c; $('fCgpa').value=s.g;
   $('fPhoto').checked=!!s.p; $('fBlocked').checked=blocked.indexOf(s.r)!==-1;
+  $('fBlockMsg').value=blockedMessages[s.r.toUpperCase()]||'';
+  $('fBlockImg').value='';
+  $('blockedEditor').classList.toggle('hidden',!$('fBlocked').checked);
+  loadPosterPreview(s.r.toUpperCase());
   $('editForm').classList.remove('hidden'); setStatus('',true);
 }
+function loadPosterPreview(roll){
+  var path=blockedPosters[roll];
+  var ctx=$('posterPreview').getContext('2d'); ctx.clearRect(0,0,500,500);
+  if(!path) return;
+  var img=new Image();
+  img.onload=function(){posterImage=img;drawPosterPreview();};
+  img.src=path+'?v='+Date.now();
+}
+function wrapLines(ctx,text,maxW){
+  var words=String(text||'').split(/\s+/).filter(Boolean), lines=[], cur='';
+  words.forEach(function(w){
+    var test=cur?cur+' '+w:w;
+    if(ctx.measureText(test).width>maxW && cur){lines.push(cur);cur=w;}else cur=test;
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+function makePosterCanvas(){
+  var c=document.createElement('canvas'); c.width=1000; c.height=1000;
+  var ctx=c.getContext('2d');
+  ctx.fillStyle='#111827'; ctx.fillRect(0,0,1000,1000);
+  if(posterImage){
+    var scale=Math.max(1000/posterImage.width,1000/posterImage.height);
+    var dw=posterImage.width*scale, dh=posterImage.height*scale;
+    ctx.drawImage(posterImage,(1000-dw)/2,(1000-dh)/2,dw,dh);
+  }
+  var text=($('fBlockMsg').value||'').trim();
+  if(text){
+    ctx.font='bold 84px Arial, sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
+    var lines=wrapLines(ctx,text,880), lh=104, y=1000-lines.length*lh-34;
+    lines.forEach(function(line){
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=13; ctx.strokeText(line,500,y+84);
+      ctx.fillStyle='#dc2626'; ctx.fillText(line,500,y+84);
+      ctx.strokeStyle='#000000'; ctx.lineWidth=2; ctx.strokeText(line,500,y+84);
+      y+=lh;
+    });
+  }
+  return c;
+}
+function drawPosterPreview(){
+  var ctx=$('posterPreview').getContext('2d');
+  ctx.clearRect(0,0,500,500);
+  ctx.drawImage(makePosterCanvas(),0,0,500,500);
+}
+function posterToBase64(){
+  return new Promise(function(resolve){
+    makePosterCanvas().toBlob(function(blob){
+      blob.arrayBuffer().then(function(buf){
+        var bytes=new Uint8Array(buf), bin='', chunk=0x8000;
+        for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+        resolve(btoa(bin));
+      });
+    },'image/jpeg',0.9);
+  });
+}
+function downloadPoster(){
+  if(!selected) return;
+  makePosterCanvas().toBlob(function(blob){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='blocked-'+selected.r+'.jpg'; a.click(); URL.revokeObjectURL(a.href);
+  },'image/jpeg',0.9);
+}
+$('fBlocked').addEventListener('change',function(){$('blockedEditor').classList.toggle('hidden',!this.checked);});
+$('fBlockMsg').addEventListener('input',function(){if(posterImage)drawPosterPreview();});
+$('fBlockImg').addEventListener('change',function(){
+  var file=this.files && this.files[0]; if(!file) return;
+  var img=new Image();
+  img.onload=function(){posterImage=img;drawPosterPreview();};
+  img.src=URL.createObjectURL(file);
+});
+$('downloadPosterBtn').addEventListener('click',function(){applyForm();downloadPoster();});
 function genData(){
-  return 'window.STUDENTS_DATA='+JSON.stringify(students)+';\nwindow.BLOCKED_ROLLS='+JSON.stringify(blocked)+';\n';
+  return 'window.STUDENTS_DATA='+JSON.stringify(students)+';\nwindow.BLOCKED_ROLLS='+JSON.stringify(blocked)+';\nwindow.BLOCKED_POSTERS='+JSON.stringify(blockedPosters)+';\nwindow.BLOCKED_MESSAGES='+JSON.stringify(blockedMessages)+';\n';
 }
 function downloadData(){
   var a=document.createElement('a');
@@ -190,6 +276,12 @@ function applyForm(){
   if($('fBlocked').checked && i===-1) blocked.push(roll);
   if(!$('fBlocked').checked && i!==-1) blocked.splice(i,1);
   blocked.sort();
+  if($('fBlocked').checked){
+    blockedMessages[roll]=$('fBlockMsg').value.trim();
+    if(!blockedPosters[roll]) blockedPosters[roll]='blocked/'+roll+'.jpg';
+  }else{
+    delete blockedMessages[roll]; delete blockedPosters[roll];
+  }
   return true;
 }
 function b64encode(text){
@@ -212,13 +304,25 @@ function ghPutFile(path,text,message){
     if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
   });
 }
+function ghPutBinary(path,b64,message){
+  return ghGetFile(path).catch(function(){return {sha:undefined};}).then(function(cur){
+    var body={message:message,branch:'main',content:b64};
+    if(cur && cur.sha) body.sha=cur.sha;
+    return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
+  });
+}
 $('saveBtn').addEventListener('click',function(){
   if(!applyForm()) return;
   renderBlocked();
-  if(!token()){ downloadData(); setStatus('No GitHub token saved, so data.js downloaded. Add your token above to save live directly.',true); return; }
+  if(!token()){ downloadData(); if($('fBlocked').checked) downloadPoster(); setStatus('No GitHub token saved, so data.js (and poster, if blocked) downloaded. Add your token above to save live directly.',true); return; }
   var btn=$('saveBtn'); btn.disabled=true; setStatus('Saving to GitHub...',true);
   var nameChanged=selected.n!==oldName, cgpaChanged=selected.g!==oldCgpa, roll=selected.r;
   var chain=ghPutFile('data.js',genData(),'Admin: update '+roll);
+  if($('fBlocked').checked){
+    chain=chain.then(function(){return posterToBase64().then(function(b64){return ghPutBinary('blocked/'+roll+'.jpg',b64,'Admin: blocked poster '+roll);});});
+  }
   if(nameChanged||cgpaChanged){
     chain=chain.then(function(){return ghGetFile('students/'+roll+'.html');}).then(function(cur){
       var html=b64decode(cur.content);
