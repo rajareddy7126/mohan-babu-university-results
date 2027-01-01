@@ -91,7 +91,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <button id="saveBtn" type="button">Save Changes</button>
 <button class="ghost" id="downloadBtn" type="button">Download data.js instead</button>
-<p class="hint" style="margin-top:12px">Note: Name and overall CGPA also update the student result page. Subject marks inside the result page are not changed here.</p>
+<p class="hint" style="margin-top:12px">Note: Name, CGPA, branch and photo also update the student profile/result page. Subject marks inside the result page are not changed here.</p>
 </div>
 <div id="statusMsg"></div>
 </div>
@@ -130,7 +130,8 @@ var students=(window.STUDENTS_DATA||[]).slice();
 var blocked=(window.BLOCKED_ROLLS||[]).slice();
 var blockedPosters=Object.assign({},window.BLOCKED_POSTERS||{});
 var blockedMessages=Object.assign({},window.BLOCKED_MESSAGES||{});
-var selected=null, oldName="", oldCgpa="", posterImage=null;
+var selected=null, oldName="", oldCgpa="", oldBranch="", oldPhoto=false, posterImage=null;
+var branchNames=window.BRANCH_NAMES||{};
 function $(id){return document.getElementById(id);}
 function storedHash(){return localStorage.getItem('adminHash')||DEFAULT_PASS_HASH;}
 function sha256hex(text){
@@ -177,7 +178,7 @@ function doSearch(){
 $('searchBtn').addEventListener('click',doSearch);
 $('adminSearch').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch();});
 function selectStudent(s){
-  selected=s; oldName=s.n; oldCgpa=s.g; posterImage=null;
+  selected=s; oldName=s.n; oldCgpa=s.g; oldBranch=s.c; oldPhoto=!!s.p; posterImage=null;
   $('fRoll').value=s.r; $('fName').value=s.n; $('fBranch').value=s.c; $('fCgpa').value=s.g;
   $('fPhoto').checked=!!s.p; $('fBlocked').checked=blocked.indexOf(s.r)!==-1;
   $('fBlockMsg').value=blockedMessages[s.r.toUpperCase()]||'';
@@ -318,21 +319,25 @@ $('saveBtn').addEventListener('click',function(){
   renderBlocked();
   if(!token()){ downloadData(); if($('fBlocked').checked) downloadPoster(); setStatus('No GitHub token saved, so data.js (and poster, if blocked) downloaded. Add your token above to save live directly.',true); return; }
   var btn=$('saveBtn'); btn.disabled=true; setStatus('Saving to GitHub...',true);
-  var nameChanged=selected.n!==oldName, cgpaChanged=selected.g!==oldCgpa, roll=selected.r;
+  var nameChanged=selected.n!==oldName, cgpaChanged=selected.g!==oldCgpa, branchChanged=selected.c!==oldBranch, photoChanged=!!selected.p!==oldPhoto, roll=selected.r;
+  var profileChanged=nameChanged||cgpaChanged||branchChanged||photoChanged;
   var chain=ghPutFile('data.js',genData(),'Admin: update '+roll);
   if($('fBlocked').checked){
     chain=chain.then(function(){return posterToBase64().then(function(b64){return ghPutBinary('blocked/'+roll+'.jpg',b64,'Admin: blocked poster '+roll);});});
   }
-  if(nameChanged||cgpaChanged){
+  if(profileChanged){
     chain=chain.then(function(){return ghGetFile('students/'+roll+'.html');}).then(function(cur){
       var html=b64decode(cur.content);
       if(nameChanged) html=html.split(oldName).join(selected.n);
       if(cgpaChanged && oldCgpa) html=html.split('Overall CGPA: '+oldCgpa).join('Overall CGPA: '+selected.g);
+      if(branchChanged && branchNames[selected.c]) html=html.replace(/<div class="sub">[^<]*<\/div>/,'<div class="sub">'+branchNames[selected.c]+'</div>');
+      if(photoChanged && !selected.p) html=html.replace(/<img class="photo"[^>]*>/,'<div class="nophoto">No Photo</div>');
+      if(photoChanged && selected.p) html=html.replace(/<div class="nophoto">[^<]*<\/div>/,'<img class="photo" src="../photos/'+roll+'.jpg" alt="Passport photo">');
       return ghPutFile('students/'+roll+'.html',html,'Admin: update '+roll+' page');
     });
   }
   chain.then(function(){
-    btn.disabled=false; oldName=selected.n; oldCgpa=selected.g;
+    btn.disabled=false; oldName=selected.n; oldCgpa=selected.g; oldBranch=selected.c; oldPhoto=!!selected.p;
     setStatus('Saved live for '+roll+'. The website will update in about a minute.',true);
   }).catch(function(e){btn.disabled=false;setStatus('Save failed: '+e.message+' — check your token permission (Contents read/write for this repo).',false);});
 });
