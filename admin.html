@@ -83,9 +83,9 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div id="blockedEditor" class="hidden">
 <label for="fBlockMsg">Blocked Message (written on poster image)</label>
 <input id="fBlockMsg" type="text" placeholder="e.g. nuvu uppalbalu le">
-<label for="fBlockImg">Blocked Image (upload photo for this number)</label>
+<label for="fBlockImg">Blocked Image (upload, paste or drop photo for this number)</label>
 <input id="fBlockImg" type="file" accept="image/*">
-<p class="hint" style="margin-top:8px">Poster preview — message is written at the bottom of your image:</p>
+<p class="hint" style="margin-top:8px">You can directly <b>paste an image here with Ctrl+V</b> (click this area first, then paste), drag &amp; drop an image on the preview, or upload above. Poster preview — message is written at the bottom of your image:</p>
 <canvas id="posterPreview" width="500" height="500" style="max-width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc"></canvas>
 <button class="ghost" id="downloadPosterBtn" type="button">Download Poster Instead</button>
 </div>
@@ -262,11 +262,41 @@ function downloadPoster(){
 }
 $('fBlocked').addEventListener('change',function(){$('blockedEditor').classList.toggle('hidden',!this.checked);});
 $('fBlockMsg').addEventListener('input',function(){if(posterImage)drawPosterPreview();});
-$('fBlockImg').addEventListener('change',function(){
-  var file=this.files && this.files[0]; if(!file) return;
+function loadPosterFile(file){
+  if(!file || !file.type || file.type.indexOf('image/')!==0) return false;
   var img=new Image();
-  img.onload=function(){posterImage=img;drawPosterPreview();};
+  img.onload=function(){
+    posterImage=img;
+    if(selected && !document.getElementById('fBlocked').checked){
+      document.getElementById('fBlocked').checked=true;
+      document.getElementById('blockedEditor').classList.remove('hidden');
+    }
+    drawPosterPreview();
+    if(typeof setStatus==='function') setStatus('Image ready — check the poster preview, then Save Changes.',true);
+  };
   img.src=URL.createObjectURL(file);
+  return true;
+}
+$('fBlockImg').addEventListener('change',function(){
+  loadPosterFile(this.files && this.files[0]);
+});
+document.addEventListener('paste',function(e){
+  if(!selected) return;
+  var items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf('image/')===0){
+      var file=items[i].getAsFile();
+      if(file && loadPosterFile(file)){ e.preventDefault(); }
+      break;
+    }
+  }
+});
+var previewBox=document.getElementById('posterPreview');
+previewBox.addEventListener('dragover',function(e){e.preventDefault();});
+previewBox.addEventListener('drop',function(e){
+  e.preventDefault();
+  var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(file) loadPosterFile(file);
 });
 $('downloadPosterBtn').addEventListener('click',function(){applyForm();downloadPoster();});
 function genData(){
