@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Portal — Mohan Babu University Results</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#fff;text-align:center;padding:20px 16px 16px;border-bottom:4px solid #c00404;box-shadow:0 2px 12px rgba(15,23,42,.08)}
+header h1{margin:6px 0 3px;font-size:24px;color:#16294d}
+header p{margin:0;color:#64748b;font-size:14px}
+.wrap{max-width:860px;margin:22px auto 40px;padding:0 16px}
+.card{background:#fff;border:1px solid #dbe4ef;border-radius:16px;box-shadow:0 10px 30px rgba(15,23,42,.08);padding:24px;margin-bottom:18px}
+.card h2{margin:0 0 6px;font-size:19px;color:#16294d}
+.card .hint{color:#64748b;font-size:13px;line-height:1.55;margin:0 0 14px}
+label{display:block;font-weight:700;font-size:13px;color:#334155;margin:13px 0 5px}
+input[type=text],input[type=password],input[type=search]{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+input:focus{outline:none;border-color:#c00404;box-shadow:0 0 0 4px rgba(192,4,4,.13)}
+input[readonly]{background:#f8fafc;color:#64748b}
+button{background:#b91c1c;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;margin-top:15px}
+button:hover{background:#991b1b}
+button.secondary{background:#16294d}
+button.secondary:hover{background:#24365e}
+button.ghost{background:#fff;color:#16294d;border:1.5px solid #cbd5e1}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1;min-width:180px}
+.row button{flex:none}
+#loginMsg,#statusMsg{font-weight:700;margin-top:12px;font-size:14px}
+.error{color:#b91c1c}.ok{color:#15803d}
+.resultbtn{display:block;width:100%;text-align:left;background:#f8fafc;color:#1e293b;border:1px solid #e2e8f0;margin-top:8px}
+.resultbtn:hover{background:#fff5f5;border-color:#c00404}
+.resultbtn .roll{color:#b91c1c;font-weight:700}
+.check{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:14px;font-weight:600}
+.check input{width:20px;height:20px;flex:none;margin-top:1px}
+.check small{display:block;color:#64748b;font-weight:400;margin-top:2px}
+.chip{display:inline-block;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:20px;padding:4px 12px;margin:3px 4px 3px 0;font-weight:700;font-size:13px}
+.hidden{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.topbar button{margin-top:0}
+code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6px;font-size:12px}
+@media(max-width:600px){.card{padding:18px}header h1{font-size:21px}}
+</style></head><body>
+<header>
+<img src="logo.png" alt="Mohan Babu University" style="height:58px;width:auto">
+<h1>Admin Portal</h1>
+<p>Private &mdash; only the site owner can edit</p>
+</header>
+<div class="wrap">
+
+<div class="card" id="loginCard">
+<h2>Login</h2>
+<p class="hint">Enter your admin username and password. To save edits live, also add your GitHub token after login (stored only in this browser).</p>
+<label for="username">Username</label>
+<input id="username" type="text" value="admin" autocomplete="username">
+<label for="password">Password</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
+<button id="loginBtn" type="button">Login</button>
+<div id="loginMsg"></div>
+</div>
+
+<div id="portal" class="hidden">
+<div class="card">
+<div class="topbar"><h2 style="margin:0">Edit by Roll Number</h2><button class="ghost" id="logoutBtn" type="button">Logout</button></div>
+<p class="hint" style="margin-top:10px">Search a roll number or name, select the student, then edit and save. Blocked numbers show the blocked poster when that exact number is entered in the website direct search.</p>
+<label for="adminSearch">Search roll number / name</label>
+<div class="row">
+<input id="adminSearch" type="search" placeholder="e.g. 25102A010005">
+<button class="secondary" id="searchBtn" type="button">Search</button>
+</div>
+<div id="searchResults"></div>
+
+<div id="editForm" class="hidden">
+<label for="fRoll">Roll Number</label>
+<input id="fRoll" type="text" readonly>
+<label for="fName">Student Name</label>
+<input id="fName" type="text">
+<label for="fBranch">Branch Code</label>
+<input id="fBranch" type="text" placeholder="e.g. CSEAIML">
+<label for="fCgpa">CGPA</label>
+<input id="fCgpa" type="text" placeholder="e.g. 8.25">
+<label class="check"><input id="fPhoto" type="checkbox"><span>Has photo<small>Shows the student photo in search results.</small></span></label>
+<label class="check"><input id="fBlocked" type="checkbox"><span>Block this number in direct search<small>Entering this exact number on the homepage shows the blocked poster instead of the result.</small></span></label>
+<button id="saveBtn" type="button">Save Changes</button>
+<button class="ghost" id="downloadBtn" type="button">Download data.js instead</button>
+<p class="hint" style="margin-top:12px">Note: Name and overall CGPA also update the student result page. Subject marks inside the result page are not changed here.</p>
+</div>
+<div id="statusMsg"></div>
+</div>
+
+<div class="card">
+<h2>Blocked Numbers</h2>
+<p class="hint">These roll numbers show the blocked poster in direct search.</p>
+<div id="blockedList"></div>
+</div>
+
+<div class="card">
+<h2>GitHub Token (for live saving)</h2>
+<p class="hint">Create a fine-grained token at <code>github.com/settings/tokens</code> for this website repository with <b>Contents: Read and write</b> permission, then paste it here. It is saved only in this browser.</p>
+<label for="ghToken">GitHub token</label>
+<input id="ghToken" type="password" placeholder="github_pat_...">
+<button class="secondary" id="saveTokenBtn" type="button">Save Token</button>
+<span id="tokenStatus" class="hint" style="margin-left:8px;font-weight:700"></span>
+</div>
+
+<div class="card">
+<h2>Change Password</h2>
+<label for="curPass">Current password</label>
+<input id="curPass" type="password">
+<label for="newPass">New password</label>
+<input id="newPass" type="password">
+<button class="secondary" id="changePassBtn" type="button">Update Password</button>
+<div id="passMsg"></div>
+</div>
+</div>
+</div>
+<script src="data.js"></script>
+<script>
+var REPO="rajareddy7126/mohan-babu-university-results";
+var DEFAULT_PASS_HASH="240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+var students=(window.STUDENTS_DATA||[]).slice();
+var blocked=(window.BLOCKED_ROLLS||[]).slice();
+var selected=null, oldName="", oldCgpa="";
+function $(id){return document.getElementById(id);}
+function storedHash(){return localStorage.getItem('adminHash')||DEFAULT_PASS_HASH;}
+function sha256hex(text){
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('00'+b.toString(16)).slice(-2);}).join('');
+  });
+}
+function msg(id,text,ok){var e=$(id);e.textContent=text;e.className=ok?'ok':'error';}
+function setStatus(t,ok){msg('statusMsg',t,ok);}
+function token(){return (localStorage.getItem('ghToken')||$('ghToken').value||'').trim();}
+function showPortal(){
+  $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden');
+  $('ghToken').value=localStorage.getItem('ghToken')||'';
+  $('tokenStatus').textContent=token()?'Token saved in this browser.':'No token — Save will download data.js.';
+  renderBlocked();
+}
+$('loginBtn').addEventListener('click',function(){
+  var user=$('username').value.trim().toLowerCase();
+  sha256hex($('password').value).then(function(h){
+    if(user==='admin' && h===storedHash()){ sessionStorage.setItem('adminLogged','1'); $('password').value=''; showPortal(); }
+    else msg('loginMsg','Wrong username or password.',false);
+  });
+});
+$('password').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
+if(sessionStorage.getItem('adminLogged')==='1') showPortal();
+$('logoutBtn').addEventListener('click',function(){sessionStorage.removeItem('adminLogged');location.reload();});
+function renderBlocked(){
+  $('blockedList').innerHTML=blocked.length?blocked.map(function(b){return '<span class="chip">'+b+'</span>';}).join(''):'<span class="hint">No numbers blocked.</span>';
+}
+function doSearch(){
+  var q=$('adminSearch').value.trim().toLowerCase();
+  var box=$('searchResults'); box.innerHTML='';
+  if(!q) return;
+  var m=students.filter(function(s){return (s.r+' '+s.n+' '+s.c).toLowerCase().indexOf(q)!==-1;}).slice(0,10);
+  if(!m.length){box.innerHTML='<p class="error">No student found.</p>';return;}
+  m.forEach(function(s){
+    var b=document.createElement('button'); b.type='button'; b.className='resultbtn';
+    b.innerHTML='<span class="roll"></span> — <span></span> · CGPA <span></span>';
+    b.children[0].textContent=s.r; b.children[1].textContent=s.n; b.children[2].textContent=s.g||'-';
+    b.addEventListener('click',function(){selectStudent(s);});
+    box.appendChild(b);
+  });
+}
+$('searchBtn').addEventListener('click',doSearch);
+$('adminSearch').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch();});
+function selectStudent(s){
+  selected=s; oldName=s.n; oldCgpa=s.g;
+  $('fRoll').value=s.r; $('fName').value=s.n; $('fBranch').value=s.c; $('fCgpa').value=s.g;
+  $('fPhoto').checked=!!s.p; $('fBlocked').checked=blocked.indexOf(s.r)!==-1;
+  $('editForm').classList.remove('hidden'); setStatus('',true);
+}
+function genData(){
+  return 'window.STUDENTS_DATA='+JSON.stringify(students)+';\nwindow.BLOCKED_ROLLS='+JSON.stringify(blocked)+';\n';
+}
+function downloadData(){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([genData()],{type:'text/javascript'}));
+  a.download='data.js'; a.click(); URL.revokeObjectURL(a.href);
+}
+$('downloadBtn').addEventListener('click',function(){applyForm();downloadData();setStatus('data.js downloaded. Replace the old data.js on the website with this file to make changes live.',true);});
+function applyForm(){
+  if(!selected) return false;
+  selected.n=$('fName').value.trim()||selected.n;
+  selected.c=$('fBranch').value.trim()||selected.c;
+  selected.g=$('fCgpa').value.trim();
+  selected.p=$('fPhoto').checked?1:0;
+  var roll=selected.r.toUpperCase(), i=blocked.indexOf(roll);
+  if($('fBlocked').checked && i===-1) blocked.push(roll);
+  if(!$('fBlocked').checked && i!==-1) blocked.splice(i,1);
+  blocked.sort();
+  return true;
+}
+function b64encode(text){
+  var bytes=new TextEncoder().encode(text), bin='', chunk=0x8000;
+  for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+  return btoa(bin);
+}
+function b64decode(b64){return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g,'')),function(c){return c.charCodeAt(0);}));}
+function ghHeaders(){return {'Authorization':'Bearer '+token(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
+function ghGetFile(path){
+  return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path+'?ref=main',{headers:ghHeaders()}).then(function(r){
+    if(!r.ok) throw new Error('GitHub read failed for '+path+' ('+r.status+')');
+    return r.json();
+  });
+}
+function ghPutFile(path,text,message){
+  return ghGetFile(path).then(function(cur){
+    return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method:'PUT',headers:ghHeaders(),body:JSON.stringify({message:message,branch:'main',sha:cur.sha,content:b64encode(text)})});
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
+  });
+}
+$('saveBtn').addEventListener('click',function(){
+  if(!applyForm()) return;
+  renderBlocked();
+  if(!token()){ downloadData(); setStatus('No GitHub token saved, so data.js downloaded. Add your token above to save live directly.',true); return; }
+  var btn=$('saveBtn'); btn.disabled=true; setStatus('Saving to GitHub...',true);
+  var nameChanged=selected.n!==oldName, cgpaChanged=selected.g!==oldCgpa, roll=selected.r;
+  var chain=ghPutFile('data.js',genData(),'Admin: update '+roll);
+  if(nameChanged||cgpaChanged){
+    chain=chain.then(function(){return ghGetFile('students/'+roll+'.html');}).then(function(cur){
+      var html=b64decode(cur.content);
+      if(nameChanged) html=html.split(oldName).join(selected.n);
+      if(cgpaChanged && oldCgpa) html=html.split('Overall CGPA: '+oldCgpa).join('Overall CGPA: '+selected.g);
+      return ghPutFile('students/'+roll+'.html',html,'Admin: update '+roll+' page');
+    });
+  }
+  chain.then(function(){
+    btn.disabled=false; oldName=selected.n; oldCgpa=selected.g;
+    setStatus('Saved live for '+roll+'. The website will update in about a minute.',true);
+  }).catch(function(e){btn.disabled=false;setStatus('Save failed: '+e.message+' — check your token permission (Contents read/write for this repo).',false);});
+});
+$('saveTokenBtn').addEventListener('click',function(){
+  var t=$('ghToken').value.trim();
+  if(t) localStorage.setItem('ghToken',t); else localStorage.removeItem('ghToken');
+  $('tokenStatus').textContent=t?'Token saved in this browser.':'No token — Save will download data.js.';
+});
+$('changePassBtn').addEventListener('click',function(){
+  var cur=$('curPass').value, nw=$('newPass').value;
+  if(nw.length<6){msg('passMsg','New password must be at least 6 characters.',false);return;}
+  sha256hex(cur).then(function(h){
+    if(h!==storedHash()){msg('passMsg','Current password is wrong.',false);return;}
+    return sha256hex(nw).then(function(nh){
+      localStorage.setItem('adminHash',nh);
+      msg('passMsg','Password updated in this browser.',true);
+      $('curPass').value='';$('newPass').value='';
+      if(token()){
+        ghGetFile('admin.html').then(function(cur){
+          var html=b64decode(cur.content).replace(/const DEFAULT_PASS_HASH="[a-f0-9]{64}"/,'const DEFAULT_PASS_HASH="'+nh+'"');
+          return ghPutFile('admin.html',html,'Admin: change password');
+        }).then(function(){msg('passMsg','Password updated everywhere (live admin page updated).',true);})
+        .catch(function(e){msg('passMsg','Saved in this browser, but live update failed: '+e.message,true);});
+      }
+    });
+  });
+});
+</script>
+</body></html>

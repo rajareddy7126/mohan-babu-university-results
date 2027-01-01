@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mohan Babu University - Student Results</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#fff;color:#16294d;text-align:center;padding:22px 16px 18px;border-bottom:4px solid #c00404;box-shadow:0 2px 12px rgba(15,23,42,.08)}
+header h1{margin:8px 0 4px;font-size:clamp(22px,4vw,32px);letter-spacing:.2px;color:#16294d}
+header p{color:#64748b;margin:0;font-size:15px}
+header span{background:transparent!important}
+.themeimg{width:100%;height:auto;display:block}
+.hero{background:#e8eef5}
+.searchwrap{background:#fff;border:1px solid #dbe4ef;border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.10);padding:22px;width:min(760px,94vw);margin:22px auto 38px;text-align:center}
+#q{width:100%;padding:15px 16px;font-size:17px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+#q:focus{outline:none;border-color:#c00404;box-shadow:0 0 0 4px rgba(192,4,4,.14)}
+#count{color:#475569;margin:14px 0 4px;font-weight:600;font-size:14px}
+#results{text-align:left;margin-top:6px}
+.result{display:flex;gap:12px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 14px;margin:9px 0;text-decoration:none;color:#1e293b}
+.result:hover{border-color:#c00404;background:#fff5f5;box-shadow:0 4px 14px rgba(15,23,42,.08)}
+.thumb{width:38px;height:47px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;background:#e2e8f0;flex:none}
+.roll{font-weight:700;color:#b91c1c}
+.meta{color:#64748b;font-size:13px;margin-left:auto;text-align:right;flex:none}
+.festival{display:flex;gap:14px;align-items:center;justify-content:center;background:#fffbeb;color:#78350f;padding:11px 18px;border-bottom:1px solid #fde68a}
+.festival img{width:120px;height:74px;object-fit:cover;border-radius:10px;border:1px solid #fde68a;flex:none}
+.festivaltext{text-align:left;min-width:0;max-width:780px}
+#festivalTitle{font-size:19px;font-weight:700;color:#92400e}
+#festivalMsg{font-size:14px;margin-top:2px;color:#475569;line-height:1.45}
+#festivalSub{font-size:12px;margin-top:3px;color:#b45309;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#blockedOverlay{position:fixed;inset:0;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px;cursor:pointer}
+#blockedOverlay img{max-width:96vw;max-height:92vh;border-radius:14px}
+footer{color:#64748b;text-align:center;font-size:13px;padding:20px 16px 26px;background:#f1f5f9}
+footer b{color:#334155}
+@media(min-width:900px){.hero{display:flex;align-items:stretch}.hero .themeimg{width:58%;height:74vh;object-fit:cover;object-position:center 28%}.hero .searchwrap{flex:1;align-self:center;display:flex;flex-direction:column;justify-content:center;padding:30px;margin:28px!important;width:auto}}
+@media(max-width:600px){.festival{gap:10px;padding:10px 12px}.festival img{width:84px;height:64px}#festivalTitle{font-size:17px}#festivalMsg{font-size:13px}header{padding:16px 12px 14px}header h1{font-size:22px}#q{padding:14px;font-size:16px}.searchwrap{margin:18px auto 28px!important;padding:18px}.result{padding:12px;min-height:60px}.result .meta{font-size:12px}}
+</style></head><body>
+<header><span style="display:inline-block;background:#fff;border-radius:10px;padding:6px 12px;margin-bottom:8px"><img src="logo.png" alt="Mohan Babu University" style="height:64px;width:auto;display:block"></span><h1>Mohan Babu University</h1><p>Student Results &mdash; Direct Search</p></header>
+<div id="festivalBanner" class="festival" style="display:none"><img id="festivalImg" alt="Festival photo"><div class="festivaltext"><div id="festivalTitle"></div><div id="festivalMsg"></div><div id="festivalSub"></div></div></div>
+<div id="blockedOverlay" onclick="this.style.display='none'"><img src="blocked.jpg?v=3" alt="modda guduvu ra puka"></div>
+<section class="hero" style="background:#e8eef5;text-align:center"><img class="themeimg" src="theme.jpg" alt="Site theme poster"><div class="searchwrap" style="margin:22px auto 38px">
+<input id="q" type="search" placeholder="Roll Number / Name / Branch" autofocus>
+<div id="count">Type to search students</div>
+<div id="results"></div>
+</div></section>
+<footer><b>&copy; 2027 Mohan Babu University</b> &mdash; Student Results Portal &middot; Direct Search</footer>
+<script src="data.js"></script>
+<script>
+const STUDENTS = window.STUDENTS_DATA || [];
+const q = document.getElementById('q');
+const results = document.getElementById('results');
+const count = document.getElementById('count');
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function search(){
+  const v = q.value.trim().toLowerCase();
+  if(!v){ results.innerHTML=''; count.textContent='Type to search students'; return; }
+  var compact=v.replace(/[^a-z0-9]/gi,'').toUpperCase();
+  if((window.BLOCKED_ROLLS||[]).some(function(b){return compact.indexOf(b)!==-1;})){ count.textContent='Blocked'; results.innerHTML='<div style="text-align:center;padding:10px 0"><img src="blocked.jpg?v=3" alt="modda guduvu ra puka" style="max-width:100%;width:640px;border-radius:12px"></div>'; var bo=document.getElementById('blockedOverlay'); if(bo){bo.style.display='flex';} return; }
+  var bo2=document.getElementById('blockedOverlay'); if(bo2){bo2.style.display='none';}
+  const m = STUDENTS.filter(s => (s.r+' '+s.n+' '+s.c).toLowerCase().includes(v));
+  count.textContent = m.length + ' result(s) found' + (m.length>50 ? ' (showing first 50)' : '');
+  results.innerHTML = m.slice(0,50).map(s =>
+    '<a class="result" href="students/' + esc(s.r) + '.html">' +
+    (s.p ? '<img class="thumb" loading="lazy" src="photos/' + esc(s.r) + '.jpg" alt="">' : '<span class="thumb"></span>') +
+    '<span><span class="roll">' + esc(s.r) + '</span><br>' + esc(s.n) + '</span>' +
+    '<span class="meta">' + esc(s.c) + '<br>CGPA ' + esc(s.g) + '</span></a>'
+  ).join('');
+}
+q.addEventListener('input', search);
+</script>
+<script>
+/*FESTIVAL-START*/
+/* 2027 Indian festival dates (publicholidays.in) + fixed dates that repeat every year (md). Photo: festivals/<img>.jpg */
+var FESTIVALS=[
+["2027-01-01","01-01","Happy New Year","Happy New Year to All! Wishing everyone a happy, healthy and successful New Year!","newyear"],
+["2027-01-13","","Lohri","Happy Lohri to all! May this festival bring warmth, joy and prosperity to everyone.","lohri"],
+["2027-01-14","","Makar Sankranti","Happy Makar Sankranti to all! May this harvest festival bring prosperity and new beginnings.","sankranti"],
+["2027-01-15","","Pongal","Happy Pongal to all! Pongalo Pongal - may your life be filled with sweetness and abundance.","pongal"],
+["2027-01-15","","Magh Bihu","Happy Magh Bihu to all! Wishing happiness, health and a good harvest.","sankranti"],
+["2027-01-16","","Kanuma","Happy Kanuma to all!","pongal"],
+["2027-01-22","","Thaipoosam","Happy Thaipoosam to all!","thaipusam"],
+["2027-01-26","01-26","Republic Day","Happy Republic Day to all! Jai Hind!","republicday"],
+["2027-02-11","","Vasant Panchami","Happy Vasant Panchami to all! May Goddess Saraswati bless everyone with wisdom and learning.","vasant"],
+["2027-03-06","","Maha Shivaratri","Happy Maha Shivaratri to all! Har Har Mahadev!","shivaratri"],
+["2027-03-10","","Eid al-Fitr (Ramzan Eid)","Eid Mubarak to all! May this Eid bring peace, happiness and prosperity.","eid"],
+["2027-03-22","","Holi","Happy Holi to all! May your life be filled with the colours of joy and love.","holi"],
+["2027-03-23","","Holi","Happy Holi to all! May your life be filled with the colours of joy and love.","holi"],
+["2027-04-07","","Ugadi / Telugu New Year","Happy Ugadi to all! Ugadi Subhakankshalu - may the New Year bring happiness and prosperity.","ugadi"],
+["2027-04-07","","Gudi Padwa","Happy Gudi Padwa to all!","ugadi"],
+["2027-04-14","","Tamil New Year / Vishu / Baisakhi","Happy Tamil New Year to all! Puthandu Vazthukkal!","tamilnewyear"],
+["2027-04-15","","Ram Navami","Happy Ram Navami to all! Jai Shri Ram!","ramnavami"],
+["2027-04-15","","Bengali New Year","Shubho Noboborsho! Happy Bengali New Year to all!","ugadi"],
+["2027-04-18","","Mahavir Jayanti","Happy Mahavir Jayanti to all! May everyone follow the path of peace and non-violence.","mahavir"],
+["2027-04-19","","Mahavir Jayanti","Happy Mahavir Jayanti to all! May everyone follow the path of peace and non-violence.","mahavir"],
+["2027-05-17","","Bakrid / Eid al-Adha","Eid Mubarak to all! Happy Bakrid!","bakrid"],
+["2027-05-20","","Buddha Purnima","Happy Buddha Purnima to all! May everyone be blessed with peace and wisdom.","buddha"],
+["2027-06-15","","Muharram","Muharram Mubarak - may this day bring peace and reflection to all.","muharram"],
+["2027-06-16","","Muharram","Muharram Mubarak - may this day bring peace and reflection to all.","muharram"],
+["2027-08-02","","Bonalu","Happy Bonalu to all!","bonalu"],
+["2027-08-15","08-15","Independence Day","Happy Independence Day to all! Jai Hind!","independence"],
+["2027-08-15","","Eid e Milad","Eid Milad Mubarak to all!","eid"],
+["2027-08-15","","Parsi New Year","Happy Parsi New Year to all!","independence"],
+["2027-08-17","","Raksha Bandhan","Happy Raksha Bandhan to all!","rakhi"],
+["2027-08-24","","Janmashtami","Happy Janmashtami to all! Jai Shri Krishna!","krishna"],
+["2027-08-25","","Janmashtami","Happy Janmashtami to all! Jai Shri Krishna!","krishna"],
+["2027-09-04","","Ganesh Chaturthi","Happy Ganesh Chaturthi to all! Ganpati Bappa Morya!","ganesh"],
+["2027-09-12","","Onam (Thiruvonam)","Happy Onam to all!","onam"],
+["2027-09-30","","Bathukamma","Happy Bathukamma to all!","bathukamma"],
+["2027-10-02","10-02","Gandhi Jayanti","Happy Gandhi Jayanti to all!","gandhi"],
+["2027-10-09","","Dussehra / Vijaya Dashami","Happy Dussehra to all! May good always win over evil.","dussehra"],
+["2027-10-10","","Dussehra / Vijaya Dashami","Happy Dussehra to all! May good always win over evil.","dussehra"],
+["2027-10-28","","Deepavali","Happy Deepavali to all!","diwali"],
+["2027-10-29","","Diwali","Happy Diwali to all! May this festival of lights bring happiness, health and prosperity.","diwali"],
+["2027-10-30","","Govardhan Puja","Happy Govardhan Puja to all!","diwali"],
+["2027-10-31","","Bhai Dooj","Happy Bhai Dooj to all!","rakhi"],
+["2027-11-04","","Chhath Puja","Happy Chhath Puja to all!","chhath"],
+["2027-11-14","","Guru Nanak Jayanti","Happy Guru Nanak Jayanti to all!","gurunanak"],
+["2027-11-14","11-14","Children's Day","Happy Children's Day to all!","christmas"],
+["2027-12-25","12-25","Christmas","Merry Christmas to all! Wishing everyone peace, joy and happiness.","christmas"]
+];
+function pad2(n){return String(n).padStart(2,'0');}
+function festivalFor(iso){
+  var md=iso.slice(5);
+  var hits=FESTIVALS.filter(function(f){return f[0]===iso || (f[1] && f[1]===md);});
+  if(hits.length) return {today:true,items:hits,date:iso};
+  var future=FESTIVALS.filter(function(f){return f[0]>iso;});
+  if(future.length){future.sort(function(a,b){return a[0]<b[0]?-1:1;});return {today:false,items:[future[0]],date:future[0][0]};}
+  return {today:false,items:[FESTIVALS[0]],date:(parseInt(iso.slice(0,4),10)+1)+"-01-01"};
+}
+(function(){
+  var now=new Date();
+  var iso=now.getFullYear()+"-"+pad2(now.getMonth()+1)+"-"+pad2(now.getDate());
+  var r=festivalFor(iso);
+  var names=r.items.map(function(f){return f[2];}).join(' \u2022 ');
+  var msgs=r.items.map(function(f){return f[3];}).join(' ');
+  document.getElementById('festivalTitle').textContent=(r.today?"\uD83C\uDF89 ":"Upcoming: ")+names+(r.today?" \uD83C\uDF89":"");
+  document.getElementById('festivalMsg').textContent=msgs;
+  document.getElementById('festivalSub').textContent=(r.today?"Today":"On "+r.date);
+  var img=document.getElementById('festivalImg');
+  img.src='festivals/'+r.items[0][4]+'.jpg'; img.alt=names;
+  document.getElementById('festivalBanner').style.display='flex';
+})();
+/*FESTIVAL-END*/
+</script>
+</body></html>
