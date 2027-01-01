@@ -99,7 +99,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <div class="card">
 <div class="topbar"><h2 style="margin:0">Students Summary — 2025 Batch</h2><button class="secondary" id="refreshSummaryBtn" type="button">Refresh Summary</button></div>
-<p class="hint" style="margin-top:10px">Default student list below — search or filter to find students. Summary cards and tables further down update with the same filters. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
+<p class="hint" style="margin-top:10px">Default student list below — search or filter to find students. Averages, toppers list, college/course and subject pass marks are under the Show Summary button — click it only when you need them. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
 <h2 style="margin-top:16px;font-size:17px;color:var(--navy)">Filter Students</h2>
 <div class="row">
 <div><label for="fCollege">College</label><select id="fCollege"><option value="">All Colleges</option></select></div>
@@ -116,6 +116,8 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div id="filterInfo" style="font-weight:700;margin-top:12px;color:#334155;font-size:14px"></div>
 <h2 style="margin-top:14px;font-size:17px;color:var(--navy)">Student List</h2>
 <div class="tablewrap" id="studentListTable"></div>
+<button class="secondary" id="toggleSummaryBtn" type="button">Show Summary</button>
+<div id="summaryInfo" class="hidden">
 <div id="summaryCards" class="sumgrid"></div>
 <h2 style="margin-top:20px;font-size:17px;color:var(--navy)">Top 10 Students (by CGPA)</h2>
 <div class="tablewrap" id="top10Table"></div>
@@ -130,6 +132,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <label for="subjectSearch">Search subject</label>
 <input id="subjectSearch" type="search" placeholder="e.g. 22LG107601 or PROFESSIONAL">
 <div class="tablewrap" id="subjectTable"></div>
+</div>
 </div>
 <div class="card">
 <div class="topbar"><h2 style="margin:0">Edit by Roll Number</h2><button class="ghost" id="logoutBtn" type="button">Logout</button></div>
@@ -676,6 +679,11 @@ $('clearFiltersBtn').addEventListener('click',function(){
   renderSummary();
 });
 $('refreshSummaryBtn').addEventListener('click',function(){refreshSummary();});
+$('toggleSummaryBtn').addEventListener('click',function(){
+  var box=$('summaryInfo'); if(!box) return;
+  box.classList.toggle('hidden');
+  this.textContent=box.classList.contains('hidden')?'Show Summary':'Hide Summary';
+});
 $('subjectSearch').addEventListener('input',function(){renderSubjects();});
 var THEME_PRESETS={
   default:{accent:'#b91c1c',navy:'#16294d',label:'Red (Default)'},
