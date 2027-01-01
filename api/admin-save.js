@@ -1,15 +1,19 @@
 const crypto = require('crypto');
-const { get, put } = require('@vercel/blob');
+const { list, put } = require('@vercel/blob');
 function sha(s) { return crypto.createHash('sha256').update(String(s)).digest('hex'); }
+function uniq() { return Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
 async function loadData() {
   try {
-    const r = await get('admin-data.json', { access: 'public', useCache: false });
-    if (!r || !r.stream) return {};
-    return JSON.parse(await new Response(r.stream).text());
+    const listed = await list({ prefix: 'admin-data/', limit: 1000 });
+    const blobs = (listed.blobs || []).slice().sort(function (a, b) { return new Date(b.uploadedAt) - new Date(a.uploadedAt); });
+    if (!blobs.length) return {};
+    const res = await fetch(blobs[0].url, { cache: 'no-store' });
+    if (!res.ok) return {};
+    return JSON.parse(await res.text());
   } catch (e) { return {}; }
 }
 async function saveData(d) {
-  await put('admin-data.json', JSON.stringify(d), { access: 'public', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
+  await put('admin-data/' + uniq() + '.json', JSON.stringify(d), { access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 });
 }
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -43,7 +47,7 @@ module.exports = async (req, res) => {
     if (body.blocked) {
       posterUrl = (data.blocked[roll] || {}).posterUrl || null;
       if (body.posterBase64) {
-        const up = await put('blocked/' + roll + '.jpg', Buffer.from(body.posterBase64, 'base64'), { access: 'public', allowOverwrite: true, addRandomSuffix: false, contentType: 'image/jpeg' });
+        const up = await put('blocked/' + roll + '-' + uniq() + '.jpg', Buffer.from(body.posterBase64, 'base64'), { access: 'public', addRandomSuffix: false, contentType: 'image/jpeg' });
         posterUrl = up.url;
       }
       data.blocked[roll] = { msg: String(body.message || ''), posterUrl };
