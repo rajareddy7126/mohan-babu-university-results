@@ -39,6 +39,22 @@ button:disabled{opacity:.55;cursor:wait}
 .topbar button{margin-top:0}
 code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6px;font-size:12px}
 @media(max-width:600px){.card{padding:18px}header h1{font-size:21px}}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.sumcard{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-align:center}
+.sumcard .big{font-size:26px;font-weight:800;color:#b91c1c}
+.sumcard .lbl{color:#64748b;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+.topper{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fde68a;border-radius:14px;padding:18px;text-align:center;margin:14px 0}
+.topper .lbl{color:#92400e;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.topper .tname{font-size:23px;font-weight:800;color:#78350f;margin:5px 0}
+.topper .tmeta{color:#57534e;font-size:14px}
+.sumtable{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.sumtable th{background:#16294d;color:#fff;padding:8px;border:1px solid #2c4470;text-align:left}
+.sumtable td{border:1px solid #e2e8f0;padding:7px 8px;color:#1e293b}
+.sumtable tr:nth-child(even) td{background:#f8fafc}
+.bar-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-lbl{width:115px;flex:none;color:#334155;font-weight:600}
+.bar-track{flex:1;background:#e2e8f0;border-radius:8px;height:16px;overflow:hidden}
+.bar{height:16px;background:#b91c1c;border-radius:8px;min-width:2px}
 </style></head><body>
 <header>
 <img src="logo.png" alt="Mohan Babu University" style="height:58px;width:auto">
@@ -73,6 +89,25 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <button class="ghost" id="unblockBtn" type="button">Unblock This Number</button>
 </div>
 <div id="blockMsg"></div>
+</div>
+<div class="card">
+<div class="topbar"><h2 style="margin:0">Students Summary — 2025 Batch</h2><button class="secondary" id="refreshSummaryBtn" type="button">Refresh Summary</button></div>
+<p class="hint" style="margin-top:10px">All students on this website: average CGPA, average percentage, pass/fail %, toppers, college &amp; course summaries, and subject-wise pass marks. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
+<div id="summaryCards" class="sumgrid"></div>
+<div id="campusTopper"></div>
+<h2 style="margin-top:20px;font-size:17px;color:#16294d">Top 10 Students (by CGPA)</h2>
+<div class="tablewrap" id="top10Table"></div>
+<h2 style="margin-top:22px;font-size:17px;color:#16294d">College-wise Summary</h2>
+<div class="tablewrap" id="collegeTable"></div>
+<h2 style="margin-top:22px;font-size:17px;color:#16294d">Course-wise Summary</h2>
+<div class="tablewrap" id="courseTable"></div>
+<h2 style="margin-top:22px;font-size:17px;color:#16294d">CGPA Distribution</h2>
+<div id="cgpaDist"></div>
+<h2 style="margin-top:22px;font-size:17px;color:#16294d">Subject-wise Pass Marks</h2>
+<p class="hint">Pass % for every subject (declared appearances). Lowest pass % subjects come first. Search by subject code or name:</p>
+<label for="subjectSearch">Search subject</label>
+<input id="subjectSearch" type="search" placeholder="e.g. 22LG107601 or PROFESSIONAL">
+<div class="tablewrap" id="subjectTable"></div>
 </div>
 <div class="card">
 <div class="topbar"><h2 style="margin:0">Edit by Roll Number</h2><button class="ghost" id="logoutBtn" type="button">Logout</button></div>
@@ -138,6 +173,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 </div>
 <script src="data.js"></script>
+<script src="summary-data.js"></script>
 <script>
 var REPO="rajareddy7126/mohan-babu-university-results";
 var DEFAULT_PASS_HASH="240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
@@ -162,6 +198,7 @@ function showPortal(){
   $('ghToken').value=localStorage.getItem('ghToken')||'';
   $('tokenStatus').textContent='Saving directly on the website server.';
   renderBlocked();
+  refreshSummary();
 }
 $('loginBtn').addEventListener('click',function(){
   var user=$('username').value.trim().toLowerCase(), pass=$('password').value.trim();
@@ -429,6 +466,97 @@ $('saveTokenBtn').addEventListener('click',function(){
   if(t) localStorage.setItem('ghToken',t); else localStorage.removeItem('ghToken');
   $('tokenStatus').textContent=t?'Token saved in this browser.':'No token — Save will download data.js.';
 });
+function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function summaryList(){
+  var ov=window.__adminOverrides||{};
+  return (window.SUMMARY_STUDENTS||[]).map(function(s){
+    var o=ov[s.r]; if(!o) return s;
+    var c=Object.assign({},s);
+    if(o.n!=null)c.n=o.n; if(o.c!=null)c.c=o.c;
+    if(o.g!=null&&o.g!==''){var gv=parseFloat(o.g); if(!isNaN(gv))c.g=gv;}
+    return c;
+  });
+}
+function avgOf(arr){return arr.length?arr.reduce(function(a,b){return a+b;},0)/arr.length:null;}
+function fmt2(x){return (x==null||isNaN(x))?'-':Number(x).toFixed(2);}
+function fmt1(x){return (x==null||isNaN(x))?'-':Number(x).toFixed(1);}
+function groupStats(list,keyFn){
+  var groups={};
+  list.forEach(function(s){var k=keyFn(s); if(!groups[k])groups[k]=[]; groups[k].push(s);});
+  return Object.keys(groups).map(function(k){
+    var arr=groups[k];
+    var gs=arr.filter(function(s){return s.g!=null;});
+    var ps=arr.filter(function(s){return s.pct!=null;});
+    var top=null;
+    arr.forEach(function(s){if(s.g!=null&&(!top||s.g>top.g||(s.g===top.g&&(s.pct||0)>(top.pct||0))))top=s;});
+    return {key:k,school:arr[0].s,total:arr.length,avgG:avgOf(gs.map(function(s){return s.g;})),avgP:avgOf(ps.map(function(s){return s.pct;})),pass:arr.filter(function(s){return s.g!=null&&s.g>=5;}).length,top:top};
+  }).sort(function(a,b){return String(a.key).localeCompare(String(b.key));});
+}
+function renderSubjects(){
+  var q=($('subjectSearch').value||'').trim().toLowerCase();
+  var rows=(window.SUBJECT_SUMMARY||[]).filter(function(x){return !q||(x.code+' '+x.name).toLowerCase().indexOf(q)!==-1;});
+  var h='<table class="sumtable"><thead><tr><th>Subject Code</th><th>Subject Name</th><th>Appeared</th><th>Pass %</th><th>Fail</th><th>Avg Total</th><th>Highest</th></tr></thead><tbody>';
+  rows.forEach(function(x){
+    h+='<tr><td><b>'+escHtml(x.code)+'</b></td><td>'+escHtml(x.name)+'</td><td>'+x.app+'</td><td><b>'+(x.passPct==null?'-':fmt1(x.passPct)+'%')+'</b></td><td>'+x.fail+'</td><td>'+fmt2(x.avg)+'</td><td>'+(x.max==null?'-':escHtml(x.max)+' ('+escHtml(x.topper)+')')+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  if(!rows.length) h='<p class="hint">No subject found for your search.</p>';
+  $('subjectTable').innerHTML=h;
+}
+function renderSummary(){
+  var list=summaryList();
+  var total=list.length;
+  var withG=list.filter(function(s){return s.g!=null;});
+  var withP=list.filter(function(s){return s.pct!=null;});
+  var passN=list.filter(function(s){return s.g!=null&&s.g>=5;}).length;
+  var failN=list.filter(function(s){return s.g!=null&&s.g<5;}).length;
+  var backlogN=list.filter(function(s){return s.f===1;}).length;
+  function card(label,value){return '<div class="sumcard"><div class="big">'+value+'</div><div class="lbl">'+label+'</div></div>';}
+  $('summaryCards').innerHTML=
+    card('Total Students',total)+
+    card('Average CGPA',fmt2(avgOf(withG.map(function(s){return s.g;}))))+
+    card('Average Percentage',fmt2(avgOf(withP.map(function(s){return s.pct;})))+'%')+
+    card('Pass % (CGPA ≥ 5)',fmt1(total?100*passN/total:0)+'%')+
+    card('Fail % (CGPA < 5)',fmt1(total?100*failN/total:0)+'%')+
+    card('With Backlogs (any F)',fmt1(total?100*backlogN/total:0)+'%');
+  var sorted=withG.slice().sort(function(a,b){return (b.g-a.g)||((b.pct||0)-(a.pct||0));});
+  var topper=sorted[0]||null;
+  $('campusTopper').innerHTML=topper?'<div class="topper"><div class="lbl">Campus Topper — 2025 Batch</div><div class="tname">'+escHtml(topper.n)+'</div><div class="tmeta">'+escHtml(topper.r)+' · '+escHtml(topper.c)+' · '+escHtml(topper.s)+'</div><div class="tmeta"><b>CGPA '+fmt2(topper.g)+'</b> · Percentage '+fmt2(topper.pct)+'%</div></div>':'';
+  var th='<table class="sumtable"><thead><tr><th>Rank</th><th>Roll Number</th><th>Name</th><th>Course</th><th>CGPA</th><th>Percentage</th></tr></thead><tbody>';
+  sorted.slice(0,10).forEach(function(s,i){th+='<tr><td>'+(i+1)+'</td><td><b>'+escHtml(s.r)+'</b></td><td>'+escHtml(s.n)+'</td><td>'+escHtml(s.c)+'</td><td><b>'+fmt2(s.g)+'</b></td><td>'+fmt2(s.pct)+'%</td></tr>';});
+  $('top10Table').innerHTML=th+'</tbody></table>';
+  function groupTable(el,list2){
+    var h='<table class="sumtable"><thead><tr><th>'+(el==='collegeTable'?'College':'Course')+'</th><th>Students</th><th>Avg CGPA</th><th>Avg %</th><th>Pass %</th><th>Topper</th></tr></thead><tbody>';
+    list2.forEach(function(g){
+      h+='<tr><td><b>'+escHtml(g.key)+'</b></td><td>'+g.total+'</td><td>'+fmt2(g.avgG)+'</td><td>'+fmt2(g.avgP)+'%</td><td><b>'+fmt1(g.total?100*g.pass/g.total:0)+'%</b></td><td>'+(g.top?(escHtml(g.top.n)+' — '+fmt2(g.top.g)):'-')+'</td></tr>';
+    });
+    $(el).innerHTML=h+'</tbody></table>';
+  }
+  groupTable('collegeTable',groupStats(list,function(s){return s.s||'Unknown';}));
+  groupTable('courseTable',groupStats(list,function(s){return s.c||'Unknown';}));
+  var buckets=[
+    ['9.0 – 10',function(s){return s.g>=9;}],
+    ['8.0 – below 9',function(s){return s.g>=8&&s.g<9;}],
+    ['7.0 – below 8',function(s){return s.g>=7&&s.g<8;}],
+    ['6.0 – below 7',function(s){return s.g>=6&&s.g<7;}],
+    ['5.0 – below 6',function(s){return s.g>=5&&s.g<6;}],
+    ['Below 5 (Fail)',function(s){return s.g<5;}],
+    ['No CGPA data',function(s){return s.g==null;}]
+  ];
+  $('cgpaDist').innerHTML=buckets.map(function(b){
+    var n=list.filter(b[1]).length, pct=total?100*n/total:0;
+    return '<div class="bar-row"><span class="bar-lbl">'+b[0]+'</span><div class="bar-track"><div class="bar" style="width:'+pct.toFixed(1)+'%"></div></div><span>'+n+' ('+fmt1(pct)+'%)</span></div>';
+  }).join('');
+  renderSubjects();
+}
+function refreshSummary(){
+  fetch('/api/public-data',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+    window.__adminOverrides=(d&&d.overrides)||{};
+    renderSummary();
+  }).catch(function(){renderSummary();});
+}
+$('refreshSummaryBtn').addEventListener('click',function(){refreshSummary();});
+$('subjectSearch').addEventListener('input',function(){renderSubjects();});
 $('changePassBtn').addEventListener('click',function(){
   var cur=$('curPass').value, nw=$('newPass').value;
   if(nw.length<6){msg('passMsg','New password must be at least 6 characters.',false);return;}
