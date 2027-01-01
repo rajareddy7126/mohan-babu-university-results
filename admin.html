@@ -11,6 +11,10 @@ input[type=color]{height:48px;padding:4px;cursor:pointer}
 .cpreview{width:100%;max-height:160px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;margin-top:8px;display:none;background:#f8fafc}
 .dropzone{border:2px dashed #94a3b8;border-radius:12px;padding:16px;text-align:center;color:#475569;font-size:14px;font-weight:600;background:#f8fafc;margin-top:8px;cursor:pointer}
 .dropzone:focus{outline:none;border-color:var(--accent);background:#fff5f5}
+.cropbox{margin-top:10px}
+.cropbox input[type=range]{width:100%;accent-color:var(--accent)}
+.cropcanvas{width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0;background:#111827;touch-action:none;cursor:grab;display:block}
+.cropcanvas:active{cursor:grabbing}
 .theme-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .swatch{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;padding:0;margin-top:0}
 .swatch:hover{transform:scale(1.1)}
@@ -223,11 +227,21 @@ button:active{transform:scale(.98)}
 <input id="cThemeImg" type="file" accept="image/*">
 <img id="cThemePreview" class="cpreview" alt="Homepage photo preview">
 <div id="cThemeDrop" class="dropzone" tabindex="0">Click here, then paste an image with Ctrl+V &mdash; or drag &amp; drop an image here. It becomes the homepage photo instantly (then press Save Customization).</div>
+<div id="cThemeCropBox" class="cropbox hidden">
+<label>Crop Preview &mdash; drag the image to move it, or use the sliders</label>
+<canvas id="cThemeCrop" class="cropcanvas" width="1200" height="800"></canvas>
+<div class="row"><div><label for="cThemeZoom">Zoom</label><input id="cThemeZoom" type="range" min="1" max="3" step="0.01" value="1"></div><div><label for="cThemePosX">Move Left / Right</label><input id="cThemePosX" type="range" min="0" max="100" value="50"></div><div><label for="cThemePosY">Move Up / Down</label><input id="cThemePosY" type="range" min="0" max="100" value="50"></div></div>
+</div>
 <div class="row" style="margin-top:2px"><button class="ghost" id="cRemoveThemeBtn" type="button">Remove Homepage Photo</button></div>
 <label for="cAdminBg">Admin Portal Background Image</label>
 <input id="cAdminBg" type="file" accept="image/*">
 <img id="cAdminPreview" class="cpreview" alt="Admin background preview">
 <div id="cAdminDrop" class="dropzone" tabindex="0">Click here, then paste an image with Ctrl+V &mdash; or drag &amp; drop an image here. It becomes the admin background instantly (then press Save Customization).</div>
+<div id="cAdminCropBox" class="cropbox hidden">
+<label>Crop Preview &mdash; drag the image to move it, or use the sliders</label>
+<canvas id="cAdminCrop" class="cropcanvas" width="1200" height="800"></canvas>
+<div class="row"><div><label for="cAdminZoom">Zoom</label><input id="cAdminZoom" type="range" min="1" max="3" step="0.01" value="1"></div><div><label for="cAdminPosX">Move Left / Right</label><input id="cAdminPosX" type="range" min="0" max="100" value="50"></div><div><label for="cAdminPosY">Move Up / Down</label><input id="cAdminPosY" type="range" min="0" max="100" value="50"></div></div>
+</div>
 <div class="row" style="margin-top:2px"><button class="ghost" id="cRemoveAdminBtn" type="button">Remove Admin Background</button></div>
 <button id="cSaveBtn" type="button">Save Customization</button>
 <button class="ghost" id="cResetBtn" type="button">Reset to Default</button>
@@ -736,12 +750,99 @@ $('cPreset').addEventListener('change',function(){
 });
 $('cAccent').addEventListener('input',function(){ $('cPreset').value='custom'; applyFromPickers(); });
 $('cNavy').addEventListener('input',function(){ $('cPreset').value='custom'; applyFromPickers(); });
+var cropStates={
+  theme:{img:null,zoom:1,x:.5,y:.5,timer:null},
+  admin:{img:null,zoom:1,x:.5,y:.5,timer:null}
+};
+function cropEls(key){
+  if(key==='theme') return {canvas:$('cThemeCrop'),box:$('cThemeCropBox'),zoom:$('cThemeZoom'),posX:$('cThemePosX'),posY:$('cThemePosY')};
+  return {canvas:$('cAdminCrop'),box:$('cAdminCropBox'),zoom:$('cAdminZoom'),posX:$('cAdminPosX'),posY:$('cAdminPosY')};
+}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+function syncCropSliders(key){
+  var st=cropStates[key], e=cropEls(key);
+  if(e.zoom) e.zoom.value=st.zoom;
+  if(e.posX) e.posX.value=Math.round(st.x*100);
+  if(e.posY) e.posY.value=Math.round(st.y*100);
+}
+function renderCrop(key){
+  var st=cropStates[key]; if(!st.img) return;
+  var e=cropEls(key), canvas=e.canvas; if(!canvas||!canvas.getContext) return;
+  var W=canvas.width||1200, H=canvas.height||800;
+  var ctx=canvas.getContext('2d'); if(!ctx) return;
+  ctx.fillStyle='#111827'; ctx.fillRect(0,0,W,H);
+  var base=Math.max(W/st.img.width,H/st.img.height)*st.zoom;
+  var dw=st.img.width*base, dh=st.img.height*base;
+  ctx.drawImage(st.img,-(dw-W)*st.x,-(dh-H)*st.y,dw,dh);
+  if(st.timer) clearTimeout(st.timer);
+  st.timer=setTimeout(function(){
+    if(!canvas.toBlob) return;
+    canvas.toBlob(function(blob){
+      if(!blob||!blob.arrayBuffer) return;
+      blob.arrayBuffer().then(function(buf){
+        var bytes=new Uint8Array(buf), bin='', chunk=0x8000;
+        for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+        if(key==='theme') pendingThemeB64=btoa(bin); else pendingAdminB64=btoa(bin);
+      });
+    },'image/jpeg',0.85);
+  },120);
+}
+function loadCropImage(key,url){
+  var st=cropStates[key]; if(!url) return;
+  var img=new Image();
+  img.onload=function(){
+    st.img=img; st.zoom=1; st.x=.5; st.y=.5;
+    var e=cropEls(key);
+    if(e.box&&e.box.classList) e.box.classList.remove('hidden');
+    syncCropSliders(key); renderCrop(key);
+  };
+  img.src=url;
+}
+function hideCrop(key){
+  var st=cropStates[key]; st.img=null;
+  var e=cropEls(key);
+  if(e.box&&e.box.classList) e.box.classList.add('hidden');
+}
+function bindCrop(key){
+  var e=cropEls(key), st=cropStates[key];
+  function fromSliders(){
+    var z=parseFloat(e.zoom&&e.zoom.value); if(!isNaN(z)) st.zoom=Math.max(1,Math.min(3,z));
+    var px=parseFloat(e.posX&&e.posX.value); if(!isNaN(px)) st.x=clamp01(px/100);
+    var py=parseFloat(e.posY&&e.posY.value); if(!isNaN(py)) st.y=clamp01(py/100);
+    renderCrop(key);
+  }
+  [e.zoom,e.posX,e.posY].forEach(function(inp){ if(inp&&inp.addEventListener) inp.addEventListener('input',fromSliders); });
+  if(e.canvas&&e.canvas.addEventListener){
+    var drag=null;
+    e.canvas.addEventListener('pointerdown',function(ev){
+      if(!st.img) return;
+      drag={cx:ev.clientX,cy:ev.clientY,x:st.x,y:st.y};
+      if(e.canvas.setPointerCapture&&ev.pointerId!=null){ try{e.canvas.setPointerCapture(ev.pointerId);}catch(err){} }
+      if(ev.preventDefault) ev.preventDefault();
+    });
+    e.canvas.addEventListener('pointermove',function(ev){
+      if(!drag||!st.img) return;
+      var rect=(e.canvas.getBoundingClientRect&&e.canvas.getBoundingClientRect())||{left:0,top:0,width:e.canvas.width||1200,height:e.canvas.height||800};
+      var W=e.canvas.width||1200, H=e.canvas.height||800;
+      var base=Math.max(W/st.img.width,H/st.img.height)*st.zoom;
+      var ow=st.img.width*base-W, oh=st.img.height*base-H;
+      if(ow>1) st.x=clamp01(drag.x-((ev.clientX-drag.cx)*(W/(rect.width||W)))/ow);
+      if(oh>1) st.y=clamp01(drag.y-((ev.clientY-drag.cy)*(H/(rect.height||H)))/oh);
+      syncCropSliders(key); renderCrop(key);
+    });
+    function endDrag(){ drag=null; }
+    e.canvas.addEventListener('pointerup',endDrag);
+    e.canvas.addEventListener('pointercancel',endDrag);
+  }
+}
+bindCrop('theme'); bindCrop('admin');
 function setThemeFromFile(file){
   if(!file||!file.type||file.type.indexOf('image/')!==0) return false;
-  removeThemeFlag=false;
-  setCustomPreview('cThemePreview',URL.createObjectURL(file));
-  msg('cMsg','Homepage photo ready — press Save Customization.',true);
-  fileToJpegB64(file,function(b64){ pendingThemeB64=b64; });
+  removeThemeFlag=false; pendingThemeB64=null;
+  var objUrl=URL.createObjectURL(file);
+  setCustomPreview('cThemePreview',objUrl);
+  loadCropImage('theme',objUrl);
+  msg('cMsg','Homepage photo ready — adjust crop in the preview below, then press Save Customization.',true);
   return true;
 }
 $('cThemeImg').addEventListener('change',function(){ setThemeFromFile(this.files&&this.files[0]); });
@@ -768,17 +869,18 @@ if(themeDropBox){
 }
 $('cRemoveThemeBtn').addEventListener('click',function(){
   pendingThemeB64=null; removeThemeFlag=true; $('cThemeImg').value='';
+  hideCrop('theme');
   setCustomPreview('cThemePreview','');
   msg('cMsg','Homepage photo will be removed on save.',true);
 });
 function setAdminBgFromFile(file){
   if(!file||!file.type||file.type.indexOf('image/')!==0) return false;
-  removeAdminFlag=false;
+  removeAdminFlag=false; pendingAdminB64=null;
   pendingAdminPreviewUrl=URL.createObjectURL(file);
   setCustomPreview('cAdminPreview',pendingAdminPreviewUrl);
+  loadCropImage('admin',pendingAdminPreviewUrl);
   applyFromPickers();
-  msg('cMsg','Admin background ready — press Save Customization.',true);
-  fileToJpegB64(file,function(b64){ pendingAdminB64=b64; });
+  msg('cMsg','Admin background ready — adjust crop in the preview below, then press Save Customization.',true);
   return true;
 }
 $('cAdminBg').addEventListener('change',function(){ setAdminBgFromFile(this.files&&this.files[0]); });
@@ -805,6 +907,7 @@ if(adminDropBox){
 }
 $('cRemoveAdminBtn').addEventListener('click',function(){
   pendingAdminB64=null; pendingAdminPreviewUrl=''; removeAdminFlag=true; $('cAdminBg').value='';
+  hideCrop('admin');
   setCustomPreview('cAdminPreview','');
   applyFromPickers();
   msg('cMsg','Admin background will be removed on save.',true);
@@ -813,6 +916,7 @@ $('cResetBtn').addEventListener('click',function(){
   $('cPreset').value='default'; $('cAccent').value=THEME_PRESETS.default.accent; $('cNavy').value=THEME_PRESETS.default.navy;
   $('cTitle').value=''; $('cSubtitle').value='';
   pendingThemeB64=null; pendingAdminB64=null; pendingAdminPreviewUrl=''; removeThemeFlag=true; removeAdminFlag=true;
+  hideCrop('theme'); hideCrop('admin');
   $('cThemeImg').value=''; $('cAdminBg').value='';
   setCustomPreview('cThemePreview',''); setCustomPreview('cAdminPreview','');
   applyFromPickers();
