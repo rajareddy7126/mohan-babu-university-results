@@ -99,7 +99,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <div class="card">
 <div class="topbar"><h2 style="margin:0">Students Summary — 2025 Batch</h2><button class="secondary" id="refreshSummaryBtn" type="button">Refresh Summary</button></div>
-<p class="hint" style="margin-top:10px">All students on this website: average CGPA, average percentage, pass/fail %, toppers, college &amp; course summaries, and subject-wise pass marks. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
+<p class="hint" style="margin-top:10px">Default student list below — search or filter to find students. Summary cards and tables further down update with the same filters. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
 <h2 style="margin-top:16px;font-size:17px;color:var(--navy)">Filter Students</h2>
 <div class="row">
 <div><label for="fCollege">College</label><select id="fCollege"><option value="">All Colleges</option></select></div>
@@ -114,8 +114,9 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <button class="ghost" id="clearFiltersBtn" type="button" style="margin-top:10px">Clear Filters</button>
 <div id="filterInfo" style="font-weight:700;margin-top:12px;color:#334155;font-size:14px"></div>
+<h2 style="margin-top:14px;font-size:17px;color:var(--navy)">Student List</h2>
+<div class="tablewrap" id="studentListTable"></div>
 <div id="summaryCards" class="sumgrid"></div>
-<div id="campusTopper"></div>
 <h2 style="margin-top:20px;font-size:17px;color:var(--navy)">Top 10 Students (by CGPA)</h2>
 <div class="tablewrap" id="top10Table"></div>
 <h2 style="margin-top:22px;font-size:17px;color:var(--navy)">College-wise Summary</h2>
@@ -579,11 +580,26 @@ function filteredSummaryList(){
     return true;
   });
 }
+function renderStudentList(list){
+  var elx=$('studentListTable'); if(!elx) return;
+  if(!list.length){ elx.innerHTML='<p class="hint">No students match your search/filter. Clear Filters to see all students.</p>'; return; }
+  var LIMIT=200;
+  var h='<table class="sumtable"><thead><tr><th>Roll Number</th><th>Name</th><th>College</th><th>Course</th><th>CGPA</th><th>Percentage</th><th>Result</th></tr></thead><tbody>';
+  list.slice(0,LIMIT).forEach(function(s){
+    var res=s.g==null?'No Data':(s.g>=5?'Pass':'Fail');
+    if(s.f===1) res+=' + Backlog';
+    h+='<tr><td><b>'+escHtml(s.r)+'</b></td><td>'+escHtml(s.n)+'</td><td>'+escHtml(s.s)+'</td><td>'+escHtml(s.c)+'</td><td><b>'+fmt2(s.g)+'</b></td><td>'+fmt2(s.pct)+'%</td><td>'+res+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  if(list.length>LIMIT) h+='<p class="hint" style="margin-top:8px">Showing first '+LIMIT+' students — narrow your search/filter to see specific students.</p>';
+  elx.innerHTML=h;
+}
 function renderSummary(){
   var list=filteredSummaryList();
   var total=list.length;
   var allTotal=(window.SUMMARY_STUDENTS||[]).length;
   $('filterInfo').textContent='Showing '+total+' of '+allTotal+' students';
+  renderStudentList(list);
   var withG=list.filter(function(s){return s.g!=null;});
   var withP=list.filter(function(s){return s.pct!=null;});
   var passN=list.filter(function(s){return s.g!=null&&s.g>=5;}).length;
@@ -598,8 +614,6 @@ function renderSummary(){
     card('Fail % (CGPA < 5)',fmt1(total?100*failN/total:0)+'%')+
     card('With Backlogs (any F)',fmt1(total?100*backlogN/total:0)+'%');
   var sorted=withG.slice().sort(function(a,b){return (b.g-a.g)||((b.pct||0)-(a.pct||0));});
-  var topper=sorted[0]||null;
-  $('campusTopper').innerHTML=topper?'<div class="topper"><div class="lbl">Campus Topper — 2025 Batch</div><div class="tname">'+escHtml(topper.n)+'</div><div class="tmeta">'+escHtml(topper.r)+' · '+escHtml(topper.c)+' · '+escHtml(topper.s)+'</div><div class="tmeta"><b>CGPA '+fmt2(topper.g)+'</b> · Percentage '+fmt2(topper.pct)+'%</div></div>':'';
   var th='<table class="sumtable"><thead><tr><th>Rank</th><th>Roll Number</th><th>Name</th><th>Course</th><th>CGPA</th><th>Percentage</th></tr></thead><tbody>';
   sorted.slice(0,10).forEach(function(s,i){th+='<tr><td>'+(i+1)+'</td><td><b>'+escHtml(s.r)+'</b></td><td>'+escHtml(s.n)+'</td><td>'+escHtml(s.c)+'</td><td><b>'+fmt2(s.g)+'</b></td><td>'+fmt2(s.pct)+'%</td></tr>';});
   $('top10Table').innerHTML=th+'</tbody></table>';
