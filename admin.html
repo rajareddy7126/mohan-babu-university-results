@@ -87,7 +87,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <p class="hint">Type a roll number and tap Block or Unblock. Blocked number shows the blocked poster when that exact number is entered in the website direct search. To change the poster image/message for a number, use the Edit section below.</p>
 <label for="blockRoll">Roll Number</label>
 <div class="row">
-<input id="blockRoll" type="text" placeholder="e.g. 25102A010061">
+<input id="blockRoll" type="text" placeholder="Enter roll number">
 <button class="secondary" id="blockCheckBtn" type="button">Check Status</button>
 </div>
 <div id="blockStatus" style="font-weight:700;margin-top:12px;font-size:14px"></div>
@@ -647,6 +647,12 @@ function renderSummary(){
 function refreshSummary(){
   fetch('/api/public-data',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
     window.__adminOverrides=(d&&d.overrides)||{};
+    if(d&&d.seeded){
+      blocked=Object.keys(d.blocked||{}).sort();
+      blockedPosters={}; blockedMessages={};
+      Object.keys(d.blocked||{}).forEach(function(r){var b=d.blocked[r]||{}; if(b.posterUrl)blockedPosters[r]=b.posterUrl; blockedMessages[r]=b.msg||'';});
+      renderBlocked();
+    }
     renderSummary();
   }).catch(function(){renderSummary();});
 }
