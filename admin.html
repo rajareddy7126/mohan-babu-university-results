@@ -13,7 +13,7 @@ header p{margin:0;color:#64748b;font-size:14px}
 .card h2{margin:0 0 6px;font-size:19px;color:#16294d}
 .card .hint{color:#64748b;font-size:13px;line-height:1.55;margin:0 0 14px}
 label{display:block;font-weight:700;font-size:13px;color:#334155;margin:13px 0 5px}
-input[type=text],input[type=password],input[type=search]{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+input[type=text],input[type=password],input[type=search],select{width:100%;padding:12px 13px;font-size:15px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
 input:focus{outline:none;border-color:#c00404;box-shadow:0 0 0 4px rgba(192,4,4,.13)}
 input[readonly]{background:#f8fafc;color:#64748b}
 button{background:#b91c1c;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;margin-top:15px}
@@ -93,6 +93,20 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div class="card">
 <div class="topbar"><h2 style="margin:0">Students Summary — 2025 Batch</h2><button class="secondary" id="refreshSummaryBtn" type="button">Refresh Summary</button></div>
 <p class="hint" style="margin-top:10px">All students on this website: average CGPA, average percentage, pass/fail %, toppers, college &amp; course summaries, and subject-wise pass marks. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
+<h2 style="margin-top:16px;font-size:17px;color:#16294d">Filter Students</h2>
+<div class="row">
+<div><label for="fCollege">College</label><select id="fCollege"><option value="">All Colleges</option></select></div>
+<div><label for="fCourse">Course</label><select id="fCourse"><option value="">All Courses</option></select></div>
+<div><label for="fResult">Result</label><select id="fResult"><option value="">All Students</option><option value="pass">Pass (CGPA ≥ 5)</option><option value="fail">Fail (CGPA &lt; 5)</option><option value="backlog">With Backlogs (any F)</option><option value="nobacklog">No Backlogs</option><option value="nodata">No CGPA Data</option></select></div>
+</div>
+<div class="row">
+<div><label for="fSearch">Search Roll / Name</label><input id="fSearch" type="search" placeholder="e.g. 25102 or Jahnavi"></div>
+<div><label for="fMinCgpa">Min CGPA</label><input id="fMinCgpa" type="number" step="0.01" min="0" max="10" placeholder="e.g. 8"></div>
+<div><label for="fMaxCgpa">Max CGPA</label><input id="fMaxCgpa" type="number" step="0.01" min="0" max="10" placeholder="e.g. 9"></div>
+<div><label for="fMinPct">Min Percentage %</label><input id="fMinPct" type="number" step="0.01" min="0" max="100" placeholder="e.g. 75"></div>
+</div>
+<button class="ghost" id="clearFiltersBtn" type="button" style="margin-top:10px">Clear Filters</button>
+<div id="filterInfo" style="font-weight:700;margin-top:12px;color:#334155;font-size:14px"></div>
 <div id="summaryCards" class="sumgrid"></div>
 <div id="campusTopper"></div>
 <h2 style="margin-top:20px;font-size:17px;color:#16294d">Top 10 Students (by CGPA)</h2>
@@ -503,9 +517,31 @@ function renderSubjects(){
   if(!rows.length) h='<p class="hint">No subject found for your search.</p>';
   $('subjectTable').innerHTML=h;
 }
-function renderSummary(){
+function filteredSummaryList(){
   var list=summaryList();
+  var q=($('fSearch').value||'').trim().toLowerCase();
+  var college=$('fCollege').value, course=$('fCourse').value, result=$('fResult').value;
+  var minG=parseFloat($('fMinCgpa').value), maxG=parseFloat($('fMaxCgpa').value), minP=parseFloat($('fMinPct').value);
+  return list.filter(function(s){
+    if(q&&(s.r+' '+s.n).toLowerCase().indexOf(q)===-1) return false;
+    if(college&&s.s!==college) return false;
+    if(course&&s.c!==course) return false;
+    if(result==='pass'&&!(s.g!=null&&s.g>=5)) return false;
+    if(result==='fail'&&!(s.g!=null&&s.g<5)) return false;
+    if(result==='backlog'&&s.f!==1) return false;
+    if(result==='nobacklog'&&s.f===1) return false;
+    if(result==='nodata'&&s.g!=null) return false;
+    if(!isNaN(minG)&&(s.g==null||s.g<minG)) return false;
+    if(!isNaN(maxG)&&(s.g==null||s.g>maxG)) return false;
+    if(!isNaN(minP)&&(s.pct==null||s.pct<minP)) return false;
+    return true;
+  });
+}
+function renderSummary(){
+  var list=filteredSummaryList();
   var total=list.length;
+  var allTotal=(window.SUMMARY_STUDENTS||[]).length;
+  $('filterInfo').textContent='Showing '+total+' of '+allTotal+' students';
   var withG=list.filter(function(s){return s.g!=null;});
   var withP=list.filter(function(s){return s.pct!=null;});
   var passN=list.filter(function(s){return s.g!=null&&s.g>=5;}).length;
@@ -555,6 +591,34 @@ function refreshSummary(){
     renderSummary();
   }).catch(function(){renderSummary();});
 }
+function fillCourseOptions(college){
+  var courses={};
+  (window.SUMMARY_STUDENTS||[]).forEach(function(s){if(!college||s.s===college)courses[s.c]=1;});
+  var fk=$('fCourse'), cur=fk.value;
+  fk.innerHTML='<option value="">All Courses</option>'+Object.keys(courses).sort().map(function(k){return '<option value="'+escHtml(k)+'">'+escHtml(k)+'</option>';}).join('');
+  fk.value=courses[cur]?cur:'';
+}
+function fillFilterOptions(){
+  var schools={};
+  (window.SUMMARY_STUDENTS||[]).forEach(function(s){schools[s.s]=1;});
+  var fc=$('fCollege'), cur=fc.value;
+  fc.innerHTML='<option value="">All Colleges</option>'+Object.keys(schools).sort().map(function(k){return '<option value="'+escHtml(k)+'">'+escHtml(k)+'</option>';}).join('');
+  fc.value=cur;
+  fillCourseOptions(cur);
+}
+fillFilterOptions();
+$('fCollege').addEventListener('change',function(){fillCourseOptions(this.value);renderSummary();});
+$('fCourse').addEventListener('change',function(){renderSummary();});
+$('fResult').addEventListener('change',function(){renderSummary();});
+$('fSearch').addEventListener('input',function(){renderSummary();});
+$('fMinCgpa').addEventListener('input',function(){renderSummary();});
+$('fMaxCgpa').addEventListener('input',function(){renderSummary();});
+$('fMinPct').addEventListener('input',function(){renderSummary();});
+$('clearFiltersBtn').addEventListener('click',function(){
+  $('fCollege').value=''; fillCourseOptions(''); $('fResult').value='';
+  $('fSearch').value=''; $('fMinCgpa').value=''; $('fMaxCgpa').value=''; $('fMinPct').value='';
+  renderSummary();
+});
 $('refreshSummaryBtn').addEventListener('click',function(){refreshSummary();});
 $('subjectSearch').addEventListener('input',function(){renderSubjects();});
 $('changePassBtn').addEventListener('click',function(){
