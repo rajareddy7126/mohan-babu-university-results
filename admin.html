@@ -60,6 +60,21 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 
 <div id="portal" class="hidden">
 <div class="card">
+<h2>Block / Unblock by Number</h2>
+<p class="hint">Type a roll number and tap Block or Unblock. Blocked number shows the blocked poster when that exact number is entered in the website direct search. To change the poster image/message for a number, use the Edit section below.</p>
+<label for="blockRoll">Roll Number</label>
+<div class="row">
+<input id="blockRoll" type="text" placeholder="e.g. 25102A010061">
+<button class="secondary" id="blockCheckBtn" type="button">Check Status</button>
+</div>
+<div id="blockStatus" style="font-weight:700;margin-top:12px;font-size:14px"></div>
+<div class="row">
+<button id="blockBtn" type="button">Block This Number</button>
+<button class="ghost" id="unblockBtn" type="button">Unblock This Number</button>
+</div>
+<div id="blockMsg"></div>
+</div>
+<div class="card">
 <div class="topbar"><h2 style="margin:0">Edit by Roll Number</h2><button class="ghost" id="logoutBtn" type="button">Logout</button></div>
 <p class="hint" style="margin-top:10px">Search a roll number or name, select the student, then edit and save. Blocked numbers show the blocked poster when that exact number is entered in the website direct search.</p>
 <label for="adminSearch">Search roll number / name</label>
@@ -355,6 +370,35 @@ function ghPutBinary(path,b64,message){
     if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
   });
 }
+function quickBlockStatus(){
+  var roll=$('blockRoll').value.trim().toUpperCase();
+  var stu=null;
+  for(var i=0;i<students.length;i++){ if(students[i].r.toUpperCase()===roll){stu=students[i];break;} }
+  var isBlocked=blocked.indexOf(roll)!==-1;
+  var txt=roll?('Roll '+roll+(stu?(' — '+stu.n+' ('+stu.c+')'):' — not found in student list')+' : '+(isBlocked?'BLOCKED':'Not blocked')):'Enter a roll number first.';
+  $('blockStatus').textContent=txt;
+  $('blockStatus').style.color=isBlocked?'#b91c1c':'#15803d';
+  return {roll:roll,stu:stu,isBlocked:isBlocked};
+}
+function quickBlock(shouldBlock){
+  var info=quickBlockStatus();
+  if(!info.roll){msg('blockMsg','Enter a roll number first.',false);return;}
+  var stu=info.stu||{r:info.roll,n:'',c:'',g:'',p:0};
+  var msgEl=$('blockMsg'); msgEl.textContent='Saving...'; msgEl.className='hint';
+  fetch('/api/admin-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',password:sessionStorage.getItem('adminPass')||'',roll:info.roll,student:{n:stu.n,c:stu.c,g:stu.g,p:stu.p},blocked:shouldBlock,message:blockedMessages[info.roll]||'',posterBase64:null})})
+  .then(function(r){return r.json().then(function(dd){if(!r.ok||!dd.ok)throw new Error(dd.error||'Save failed');});})
+  .then(function(){
+    var i=blocked.indexOf(info.roll);
+    if(shouldBlock && i===-1) blocked.push(info.roll);
+    if(!shouldBlock && i!==-1) blocked.splice(i,1);
+    blocked.sort(); renderBlocked(); quickBlockStatus();
+    if(selected && selected.r.toUpperCase()===info.roll){ $('fBlocked').checked=shouldBlock; $('blockedEditor').classList.toggle('hidden',!shouldBlock); }
+    msg('blockMsg',(shouldBlock?'Blocked ':'Unblocked ')+info.roll+' — saved live on the website.',true);
+  }).catch(function(e){msg('blockMsg','Failed: '+e.message+' — please logout and login again, then try once more.',false);});
+}
+$('blockCheckBtn').addEventListener('click',function(){quickBlockStatus();});
+$('blockBtn').addEventListener('click',function(){quickBlock(true);});
+$('unblockBtn').addEventListener('click',function(){quickBlock(false);});
 $('saveBtn').addEventListener('click',function(){
   if(!applyForm()) return;
   renderBlocked();
