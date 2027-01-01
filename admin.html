@@ -91,7 +91,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <button id="saveBtn" type="button">Save Changes</button>
 <button class="ghost" id="downloadBtn" type="button">Download data.js instead</button>
-<p class="hint" style="margin-top:12px">Note: Name, CGPA, branch and photo also update the student profile/result page. Subject marks inside the result page are not changed here.</p>
+<p class="hint" style="margin-top:12px">Note: Name, CGPA, branch and photo also update the student profile/result page instantly on the website server — no download, no token, nothing saved on your device. Subject marks are not changed here.</p>
 </div>
 <div id="statusMsg"></div>
 </div>
@@ -102,8 +102,8 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div id="blockedList"></div>
 </div>
 
-<div class="card">
-<h2>GitHub Token (for live saving)</h2>
+<div class="card" style="display:none">
+<h2>GitHub Token (not needed)</h2>
 <p class="hint">Create a fine-grained token at <code>github.com/settings/tokens</code> for this website repository with <b>Contents: Read and write</b> permission, then paste it here. It is saved only in this browser.</p>
 <label for="ghToken">GitHub token</label>
 <input id="ghToken" type="password" placeholder="github_pat_...">
@@ -145,13 +145,24 @@ function token(){return (localStorage.getItem('ghToken')||$('ghToken').value||''
 function showPortal(){
   $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden');
   $('ghToken').value=localStorage.getItem('ghToken')||'';
-  $('tokenStatus').textContent=token()?'Token saved in this browser.':'No token — Save will download data.js.';
+  $('tokenStatus').textContent='Saving directly on the website server.';
   renderBlocked();
 }
 $('loginBtn').addEventListener('click',function(){
-  var user=$('username').value.trim().toLowerCase();
-  sha256hex($('password').value).then(function(h){
-    if(user==='admin' && h===storedHash()){ sessionStorage.setItem('adminLogged','1'); $('password').value=''; showPortal(); }
+  var user=$('username').value.trim().toLowerCase(), pass=$('password').value;
+  if(user!=='admin'){msg('loginMsg','Wrong username or password.',false);return;}
+  function fallback(){
+    return sha256hex(pass).then(function(h){
+      if(h===storedHash()){sessionStorage.setItem('adminPass',pass);sessionStorage.setItem('adminLogged','1');$('password').value='';showPortal();}
+      else msg('loginMsg','Wrong username or password.',false);
+    });
+  }
+  fetch('/api/admin-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',password:pass})})
+  .then(function(r){if(r.status===404) return null; return r.ok;})
+  .catch(function(){return null;})
+  .then(function(ok){
+    if(ok===null) return fallback();
+    if(ok){sessionStorage.setItem('adminPass',pass);sessionStorage.setItem('adminLogged','1');$('password').value='';showPortal();}
     else msg('loginMsg','Wrong username or password.',false);
   });
 });
@@ -317,29 +328,21 @@ function ghPutBinary(path,b64,message){
 $('saveBtn').addEventListener('click',function(){
   if(!applyForm()) return;
   renderBlocked();
-  if(!token()){ downloadData(); if($('fBlocked').checked) downloadPoster(); setStatus('No GitHub token saved, so data.js (and poster, if blocked) downloaded. Add your token above to save live directly.',true); return; }
-  var btn=$('saveBtn'); btn.disabled=true; setStatus('Saving to GitHub...',true);
-  var nameChanged=selected.n!==oldName, cgpaChanged=selected.g!==oldCgpa, branchChanged=selected.c!==oldBranch, photoChanged=!!selected.p!==oldPhoto, roll=selected.r;
-  var profileChanged=nameChanged||cgpaChanged||branchChanged||photoChanged;
-  var chain=ghPutFile('data.js',genData(),'Admin: update '+roll);
+  var roll=selected.r, btn=$('saveBtn'); btn.disabled=true; setStatus('Saving on website server...',true);
+  var posterB64=null;
+  var chain=Promise.resolve();
   if($('fBlocked').checked){
-    chain=chain.then(function(){return posterToBase64().then(function(b64){return ghPutBinary('blocked/'+roll+'.jpg',b64,'Admin: blocked poster '+roll);});});
-  }
-  if(profileChanged){
-    chain=chain.then(function(){return ghGetFile('students/'+roll+'.html');}).then(function(cur){
-      var html=b64decode(cur.content);
-      if(nameChanged) html=html.split(oldName).join(selected.n);
-      if(cgpaChanged && oldCgpa) html=html.split('Overall CGPA: '+oldCgpa).join('Overall CGPA: '+selected.g);
-      if(branchChanged && branchNames[selected.c]) html=html.replace(/<div class="sub">[^<]*<\/div>/,'<div class="sub">'+branchNames[selected.c]+'</div>');
-      if(photoChanged && !selected.p) html=html.replace(/<img class="photo"[^>]*>/,'<div class="nophoto">No Photo</div>');
-      if(photoChanged && selected.p) html=html.replace(/<div class="nophoto">[^<]*<\/div>/,'<img class="photo" src="../photos/'+roll+'.jpg" alt="Passport photo">');
-      return ghPutFile('students/'+roll+'.html',html,'Admin: update '+roll+' page');
-    });
+    chain=chain.then(function(){return posterToBase64();}).then(function(b64){posterB64=b64;});
   }
   chain.then(function(){
+    return fetch('/api/admin-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',password:sessionStorage.getItem('adminPass')||'',roll:roll,student:{n:selected.n,c:selected.c,g:selected.g,p:selected.p},blocked:$('fBlocked').checked,message:($('fBlockMsg').value||'').trim(),posterBase64:posterB64})});
+  }).then(function(r){return r.json().then(function(dd){if(!r.ok||!dd.ok)throw new Error(dd.error||'Save failed');});})
+  .then(function(){
     btn.disabled=false; oldName=selected.n; oldCgpa=selected.g; oldBranch=selected.c; oldPhoto=!!selected.p;
-    setStatus('Saved live for '+roll+'. The website will update in about a minute.',true);
-  }).catch(function(e){btn.disabled=false;setStatus('Save failed: '+e.message+' — check your token permission (Contents read/write for this repo).',false);});
+    setStatus('Saved live for '+roll+' — search and student profile will show the change (refresh the page if it still shows old).',true);
+  }).catch(function(e){
+    btn.disabled=false; setStatus('Save failed: '+e.message+' — please logout and login again, then try once more.',false);
+  });
 });
 $('saveTokenBtn').addEventListener('click',function(){
   var t=$('ghToken').value.trim();
@@ -349,21 +352,11 @@ $('saveTokenBtn').addEventListener('click',function(){
 $('changePassBtn').addEventListener('click',function(){
   var cur=$('curPass').value, nw=$('newPass').value;
   if(nw.length<6){msg('passMsg','New password must be at least 6 characters.',false);return;}
-  sha256hex(cur).then(function(h){
-    if(h!==storedHash()){msg('passMsg','Current password is wrong.',false);return;}
-    return sha256hex(nw).then(function(nh){
-      localStorage.setItem('adminHash',nh);
-      msg('passMsg','Password updated in this browser.',true);
-      $('curPass').value='';$('newPass').value='';
-      if(token()){
-        ghGetFile('admin.html').then(function(cur){
-          var html=b64decode(cur.content).replace(/const DEFAULT_PASS_HASH="[a-f0-9]{64}"/,'const DEFAULT_PASS_HASH="'+nh+'"');
-          return ghPutFile('admin.html',html,'Admin: change password');
-        }).then(function(){msg('passMsg','Password updated everywhere (live admin page updated).',true);})
-        .catch(function(e){msg('passMsg','Saved in this browser, but live update failed: '+e.message,true);});
-      }
-    });
-  });
+  fetch('/api/admin-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'changePassword',password:cur,newPassword:nw})})
+  .then(function(r){return r.json().then(function(dd){if(!r.ok||!dd.ok)throw new Error(dd.error||'Update failed');});})
+  .then(function(){sessionStorage.setItem('adminPass',nw);return sha256hex(nw);})
+  .then(function(h){localStorage.setItem('adminHash',h);msg('passMsg','Password updated everywhere.',true);$('curPass').value='';$('newPass').value='';})
+  .catch(function(e){msg('passMsg','Failed: '+e.message,false);});
 });
 </script>
 </body></html>

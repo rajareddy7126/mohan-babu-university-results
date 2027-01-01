@@ -45,6 +45,7 @@ footer b{color:#334155}
 </div></section>
 <footer><b>&copy; 2027 Mohan Babu University</b> &mdash; Student Results Portal &middot; Direct Search</footer>
 <script src="data.js"></script>
+<script>/*ADMIN-MERGE*/fetch('/api/public-data',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var ov=d.overrides||{};(window.STUDENTS_DATA||[]).forEach(function(s){if(ov[s.r])Object.assign(s,ov[s.r]);});if(d.seeded){window.BLOCKED_ROLLS=Object.keys(d.blocked||{});window.BLOCKED_POSTERS={};window.BLOCKED_MESSAGES={};Object.keys(d.blocked||{}).forEach(function(r){if(d.blocked[r]&&d.blocked[r].posterUrl)window.BLOCKED_POSTERS[r]=d.blocked[r].posterUrl;window.BLOCKED_MESSAGES[r]=(d.blocked[r]&&d.blocked[r].msg)||'';});}}).catch(function(){});</script>
 <script>
 const STUDENTS = window.STUDENTS_DATA || [];
 const q = document.getElementById('q');
