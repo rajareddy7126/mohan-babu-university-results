@@ -211,6 +211,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <label for="cThemeImg">Homepage Photo (big photo on homepage)</label>
 <input id="cThemeImg" type="file" accept="image/*">
 <img id="cThemePreview" class="cpreview" alt="Homepage photo preview">
+<div id="cThemeDrop" class="dropzone" tabindex="0">Click here, then paste an image with Ctrl+V &mdash; or drag &amp; drop an image here. It becomes the homepage photo instantly (then press Save Customization).</div>
 <div class="row" style="margin-top:2px"><button class="ghost" id="cRemoveThemeBtn" type="button">Remove Homepage Photo</button></div>
 <label for="cAdminBg">Admin Portal Background Image</label>
 <input id="cAdminBg" type="file" accept="image/*">
@@ -398,7 +399,7 @@ $('fBlockImg').addEventListener('change',function(){
   loadPosterFile(this.files && this.files[0]);
 });
 document.addEventListener('paste',function(e){
-  if(document.activeElement&&document.activeElement.id==='cAdminDrop') return;
+  if(document.activeElement&&(document.activeElement.id==='cAdminDrop'||document.activeElement.id==='cThemeDrop')) return;
   if(!selected) return;
   var items=(e.clipboardData&&e.clipboardData.items)||[];
   for(var i=0;i<items.length;i++){
@@ -769,13 +770,36 @@ $('cPreset').addEventListener('change',function(){
 });
 $('cAccent').addEventListener('input',function(){ $('cPreset').value='custom'; applyFromPickers(); });
 $('cNavy').addEventListener('input',function(){ $('cPreset').value='custom'; applyFromPickers(); });
-$('cThemeImg').addEventListener('change',function(){
-  var f=this.files&&this.files[0]; if(!f) return;
+function setThemeFromFile(file){
+  if(!file||!file.type||file.type.indexOf('image/')!==0) return false;
   removeThemeFlag=false;
-  setCustomPreview('cThemePreview',URL.createObjectURL(f));
+  setCustomPreview('cThemePreview',URL.createObjectURL(file));
   msg('cMsg','Homepage photo ready — press Save Customization.',true);
-  fileToJpegB64(f,function(b64){ pendingThemeB64=b64; });
+  fileToJpegB64(file,function(b64){ pendingThemeB64=b64; });
+  return true;
+}
+$('cThemeImg').addEventListener('change',function(){ setThemeFromFile(this.files&&this.files[0]); });
+document.addEventListener('paste',function(e){
+  if(!(document.activeElement&&document.activeElement.id==='cThemeDrop')) return;
+  var items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf('image/')===0){
+      var file=items[i].getAsFile();
+      if(file&&setThemeFromFile(file)) e.preventDefault();
+      break;
+    }
+  }
 });
+var themeDropBox=document.getElementById('cThemeDrop');
+if(themeDropBox){
+  themeDropBox.addEventListener('dragover',function(e){e.preventDefault();});
+  themeDropBox.addEventListener('drop',function(e){
+    e.preventDefault();
+    var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(file) setThemeFromFile(file);
+  });
+  themeDropBox.addEventListener('click',function(){ if(this.focus) this.focus(); });
+}
 $('cRemoveThemeBtn').addEventListener('click',function(){
   pendingThemeB64=null; removeThemeFlag=true; $('cThemeImg').value='';
   setCustomPreview('cThemePreview','');
