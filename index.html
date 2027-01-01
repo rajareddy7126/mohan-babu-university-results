@@ -37,7 +37,7 @@ footer b{color:#334155}
 </style></head><body>
 <header><span style="display:inline-block;background:#fff;border-radius:10px;padding:6px 12px;margin-bottom:8px"><img src="logo.png" alt="Mohan Babu University" style="height:64px;width:auto;display:block"></span><h1>Mohan Babu University</h1><p>Student Results &mdash; Direct Search</p></header>
 <div id="festivalBanner" class="festival" style="display:none"><img id="festivalImg" alt="Festival photo"><div class="festivaltext"><div id="festivalTitle"></div><div id="festivalMsg"></div><div id="festivalSub"></div></div></div>
-<div id="blockedOverlay" onclick="this.style.display='none'"><img src="blocked.jpg?v=3" alt="modda guduvu ra puka"></div>
+<div id="blockedOverlay" onclick="this.style.display='none'"><img src="blocked.jpg?v=4" alt="modda guduvu ra puka"></div>
 <section class="hero" style="background:#e8eef5;text-align:center"><img class="themeimg" src="theme.jpg" alt="Site theme poster"><div class="searchwrap" style="margin:22px auto 38px">
 <input id="q" type="search" placeholder="Roll Number / Name / Branch" autofocus>
 <div id="count">Type to search students</div>
@@ -55,7 +55,7 @@ function search(){
   const v = q.value.trim().toLowerCase();
   if(!v){ results.innerHTML=''; count.textContent='Type to search students'; return; }
   var compact=v.replace(/[^a-z0-9]/gi,'').toUpperCase();
-  if((window.BLOCKED_ROLLS||[]).some(function(b){return compact.indexOf(b)!==-1;})){ count.textContent='Blocked'; results.innerHTML='<div style="text-align:center;padding:10px 0"><img src="blocked.jpg?v=3" alt="modda guduvu ra puka" style="max-width:100%;width:640px;border-radius:12px"></div>'; var bo=document.getElementById('blockedOverlay'); if(bo){bo.style.display='flex';} return; }
+  if((window.BLOCKED_ROLLS||[]).some(function(b){return compact.indexOf(b)!==-1;})){ count.textContent='Blocked'; results.innerHTML='<div style="text-align:center;padding:10px 0"><img src="blocked.jpg?v=4" alt="modda guduvu ra puka" style="max-width:100%;width:640px;border-radius:12px"></div>'; var bo=document.getElementById('blockedOverlay'); if(bo){bo.style.display='flex';} return; }
   var bo2=document.getElementById('blockedOverlay'); if(bo2){bo2.style.display='none';}
   const m = STUDENTS.filter(s => (s.r+' '+s.n+' '+s.c).toLowerCase().includes(v));
   count.textContent = m.length + ' result(s) found' + (m.length>50 ? ' (showing first 50)' : '');
