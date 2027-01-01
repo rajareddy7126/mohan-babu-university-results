@@ -149,7 +149,7 @@ function showPortal(){
   renderBlocked();
 }
 $('loginBtn').addEventListener('click',function(){
-  var user=$('username').value.trim().toLowerCase(), pass=$('password').value;
+  var user=$('username').value.trim().toLowerCase(), pass=$('password').value.trim();
   if(user!=='admin'){msg('loginMsg','Wrong username or password.',false);return;}
   function fallback(){
     return sha256hex(pass).then(function(h){

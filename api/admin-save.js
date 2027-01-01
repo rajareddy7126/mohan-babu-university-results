@@ -22,8 +22,8 @@ module.exports = async (req, res) => {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const action = body.action || 'save';
   let data = await loadData();
-  const expected = data.authHash || sha(process.env.ADMIN_PASSWORD || 'admin123');
-  const supplied = sha(body.password || '');
+  const expected = data.authHash || sha(String(process.env.ADMIN_PASSWORD || 'admin123').trim());
+  const supplied = sha(String(body.password || '').trim());
   const ok = supplied.length === expected.length && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
   if (!ok) { res.status(401).json({ ok: false, error: 'Wrong password' }); return; }
   try {
