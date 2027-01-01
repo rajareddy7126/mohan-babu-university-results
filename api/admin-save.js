@@ -28,6 +28,55 @@ module.exports = async (req, res) => {
   if (!ok) { res.status(401).json({ ok: false, error: 'Wrong password' }); return; }
   try {
     if (action === 'verify') { res.status(200).json({ ok: true }); return; }
+    if (action === 'saveSettings') {
+      const presets = ['default', 'blue', 'green', 'purple', 'orange', 'pink', 'custom'];
+      const presetColors = {
+        default: { accent: '#b91c1c', navy: '#16294d' },
+        blue:    { accent: '#2563eb', navy: '#1e3a5f' },
+        green:   { accent: '#15803d', navy: '#14532d' },
+        purple:  { accent: '#7c3aed', navy: '#4c1d95' },
+        orange:  { accent: '#ea580c', navy: '#7c2d12' },
+        pink:    { accent: '#db2777', navy: '#831843' }
+      };
+      function validColor(c, fallback) {
+        c = String(c || '').trim();
+        return /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : fallback;
+      }
+      const incoming = body.settings || {};
+      const preset = presets.indexOf(incoming.preset) !== -1 ? incoming.preset : 'default';
+      const cur = data.settings || {};
+      const settings = {
+        preset,
+        accent: validColor(incoming.accent, (presetColors[preset] || presetColors.default).accent),
+        navy: validColor(incoming.navy, (presetColors[preset] || presetColors.default).navy),
+        title: String(incoming.title || '').trim().slice(0, 80),
+        subtitle: String(incoming.subtitle || '').trim().slice(0, 120),
+        themeImageUrl: cur.themeImageUrl || '',
+        adminBgUrl: cur.adminBgUrl || ''
+      };
+      async function uploadImage(b64, prefix) {
+        if (!b64 || typeof b64 !== 'string') return null;
+        if (b64.length > 4000000) throw new Error('Image too large — please use a smaller photo');
+        const buf = Buffer.from(b64.replace(/^data:image\/[a-z]+;base64,/, ''), 'base64');
+        if (!buf.length) return null;
+        const up = await put(prefix + uniq() + '.jpg', buf, { access: 'public', addRandomSuffix: false, contentType: 'image/jpeg' });
+        return up.url;
+      }
+      if (incoming.removeThemeImage) settings.themeImageUrl = '';
+      else if (incoming.themeImageBase64) {
+        const u = await uploadImage(incoming.themeImageBase64, 'theme/home-');
+        if (u) settings.themeImageUrl = u;
+      }
+      if (incoming.removeAdminBg) settings.adminBgUrl = '';
+      else if (incoming.adminBgBase64) {
+        const u = await uploadImage(incoming.adminBgBase64, 'theme/admin-bg-');
+        if (u) settings.adminBgUrl = u;
+      }
+      data.settings = settings;
+      data.seeded = true;
+      await saveData(data);
+      res.status(200).json({ ok: true, settings }); return;
+    }
     if (action === 'changePassword') {
       const nw = String(body.newPassword || '');
       if (nw.length < 6) { res.status(400).json({ ok: false, error: 'New password too short' }); return; }

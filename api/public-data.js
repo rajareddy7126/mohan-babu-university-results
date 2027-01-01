@@ -17,6 +17,6 @@ module.exports = async (req, res) => {
     d.branchNames = branchNames;
     res.status(200).json(d);
   } catch (e) {
-    res.status(200).json({ overrides: {}, blocked: {}, branchNames });
+    res.status(200).json({ overrides: {}, blocked: {}, settings: {}, branchNames });
   }
 };
