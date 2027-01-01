@@ -184,8 +184,12 @@ $('loginBtn').addEventListener('click',function(){
 $('password').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
 if(sessionStorage.getItem('adminLogged')==='1') showPortal();
 $('logoutBtn').addEventListener('click',function(){sessionStorage.removeItem('adminLogged');location.reload();});
+function studentName(roll){
+  for(var i=0;i<students.length;i++){ if(students[i].r.toUpperCase()===roll) return students[i].n; }
+  return '';
+}
 function renderBlocked(){
-  $('blockedList').innerHTML=blocked.length?blocked.map(function(b){return '<span class="chip">'+b+'</span>';}).join(''):'<span class="hint">No numbers blocked.</span>';
+  $('blockedList').innerHTML=blocked.length?blocked.map(function(b){var nm=studentName(b);return '<span class="chip">'+b+(nm?' — '+nm:'')+'</span>';}).join(''):'<span class="hint">No numbers blocked.</span>';
 }
 function doSearch(){
   var q=$('adminSearch').value.trim().toLowerCase();
@@ -375,7 +379,7 @@ function quickBlockStatus(){
   var stu=null;
   for(var i=0;i<students.length;i++){ if(students[i].r.toUpperCase()===roll){stu=students[i];break;} }
   var isBlocked=blocked.indexOf(roll)!==-1;
-  var txt=roll?('Roll '+roll+(stu?(' — '+stu.n+' ('+stu.c+')'):' — not found in student list')+' : '+(isBlocked?'BLOCKED':'Not blocked')):'Enter a roll number first.';
+  var txt=roll?(stu?(stu.n+' ('+roll+', '+stu.c+') — '+(isBlocked?'BLOCKED':'Not blocked')):('Roll '+roll+' — not found in student list')):'Enter a roll number first.';
   $('blockStatus').textContent=txt;
   $('blockStatus').style.color=isBlocked?'#b91c1c':'#15803d';
   return {roll:roll,stu:stu,isBlocked:isBlocked};
@@ -393,9 +397,11 @@ function quickBlock(shouldBlock){
     if(!shouldBlock && i!==-1) blocked.splice(i,1);
     blocked.sort(); renderBlocked(); quickBlockStatus();
     if(selected && selected.r.toUpperCase()===info.roll){ $('fBlocked').checked=shouldBlock; $('blockedEditor').classList.toggle('hidden',!shouldBlock); }
-    msg('blockMsg',(shouldBlock?'Blocked ':'Unblocked ')+info.roll+' — saved live on the website.',true);
+    msg('blockMsg',(shouldBlock?'Blocked: ':'Unblocked: ')+((info.stu&&info.stu.n)?(info.stu.n+' ('+info.roll+')'):info.roll)+' — saved live on the website.',true);
   }).catch(function(e){msg('blockMsg','Failed: '+e.message+' — please logout and login again, then try once more.',false);});
 }
+$('blockRoll').addEventListener('input',function(){if(this.value.trim().length>=4)quickBlockStatus();});
+$('blockRoll').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();quickBlockStatus();}});
 $('blockCheckBtn').addEventListener('click',function(){quickBlockStatus();});
 $('blockBtn').addEventListener('click',function(){quickBlock(true);});
 $('unblockBtn').addEventListener('click',function(){quickBlock(false);});
