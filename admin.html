@@ -64,17 +64,29 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 .bar-lbl{width:115px;flex:none;color:#334155;font-weight:600}
 .bar-track{flex:1;background:#e2e8f0;border-radius:8px;height:16px;overflow:hidden}
 .bar{height:16px;background:var(--accent);border-radius:8px;min-width:2px}
+body{-webkit-font-smoothing:antialiased;line-height:1.45}
+header img{max-width:230px}
+.card h2{border-left:4px solid var(--accent);padding-left:10px}
+.card[id]{scroll-margin-top:88px}
+button{font-weight:600;transition:filter .15s ease,transform .05s ease}
+button:active{transform:scale(.98)}
+.portal-nav{position:sticky;top:10px;z-index:50;background:rgba(255,255,255,.96);border:1px solid #dbe4ef;border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,.08);padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.portal-nav a{color:var(--navy);text-decoration:none;font-weight:700;font-size:13px;padding:8px 11px;border-radius:8px}
+.portal-nav a:hover{background:#f1f5f9;color:var(--accent)}
+.portal-nav button{margin-top:0;margin-left:auto;padding:8px 13px;font-size:13px}
+[id$="Msg"]{margin-top:12px;font-weight:700;font-size:14px}
+.admin-footer{text-align:center;color:#64748b;font-size:13px;margin:6px 0 4px}
 </style></head><body>
 <header>
 <img src="logo.png" alt="Mohan Babu University" style="height:58px;width:auto">
 <h1>Admin Portal</h1>
-<p>Private &mdash; only the site owner can edit</p>
+<p>Private &mdash; authorised owner access only</p>
 </header>
 <div class="wrap">
 
 <div class="card" id="loginCard">
 <h2>Login</h2>
-<p class="hint">Enter your admin username and password. To save edits live, also add your GitHub token after login (stored only in this browser).</p>
+<p class="hint">Enter your admin username and password. All edits save directly on the website server.</p>
 <label for="username">Username</label>
 <input id="username" type="text" value="admin" autocomplete="username">
 <label for="password">Password</label>
@@ -84,7 +96,16 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 
 <div id="portal" class="hidden">
-<div class="card">
+<nav class="portal-nav" aria-label="Admin sections">
+<a href="#secBlock">Block / Unblock</a>
+<a href="#secSummary">Summary</a>
+<a href="#secEdit">Edit Student</a>
+<a href="#secBlocked">Blocked</a>
+<a href="#secCustomize">Customize</a>
+<a href="#secPassword">Password</a>
+<button class="ghost" id="logoutTopBtn" type="button">Logout</button>
+</nav>
+<div class="card" id="secBlock">
 <h2>Block / Unblock by Number</h2>
 <p class="hint">Type a roll number and tap Block or Unblock. Blocked number shows the blocked poster when that exact number is entered in the website direct search. To change the poster image/message for a number, use the Edit section below.</p>
 <label for="blockRoll">Roll Number</label>
@@ -99,7 +120,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 </div>
 <div id="blockMsg"></div>
 </div>
-<div class="card">
+<div class="card" id="secSummary">
 <div class="topbar"><h2 style="margin:0">Students Summary — 2025 Batch</h2><button class="secondary" id="refreshSummaryBtn" type="button">Refresh Summary</button></div>
 <p class="hint" style="margin-top:10px">Search or filter students below. Averages, toppers list, college/course and subject pass marks are under the Show Summary button — click it only when you need them. Pass means CGPA ≥ 5.0. Refresh applies your latest edits.</p>
 <h2 style="margin-top:16px;font-size:17px;color:var(--navy)">Filter Students</h2>
@@ -134,7 +155,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div class="tablewrap" id="subjectTable"></div>
 </div>
 </div>
-<div class="card">
+<div class="card" id="secEdit">
 <div class="topbar"><h2 style="margin:0">Edit by Roll Number</h2><button class="ghost" id="logoutBtn" type="button">Logout</button></div>
 <p class="hint" style="margin-top:10px">Search a roll number or name, select the student, then edit and save. Blocked numbers show the blocked poster when that exact number is entered in the website direct search.</p>
 <label for="adminSearch">Search roll number / name</label>
@@ -165,28 +186,18 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <button class="ghost" id="downloadPosterBtn" type="button">Download Poster Instead</button>
 </div>
 <button id="saveBtn" type="button">Save Changes</button>
-<button class="ghost" id="downloadBtn" type="button">Download data.js instead</button>
-<p class="hint" style="margin-top:12px">Note: Name, CGPA, branch and photo also update the student profile/result page instantly on the website server — no download, no token, nothing saved on your device. Subject marks are not changed here.</p>
+<p class="hint" style="margin-top:12px">Note: Name, CGPA, branch and photo also update the student profile/result page instantly on the website server. Subject marks are not changed here.</p>
 </div>
 <div id="statusMsg"></div>
 </div>
 
-<div class="card">
+<div class="card" id="secBlocked">
 <h2>Blocked Numbers</h2>
 <p class="hint">These roll numbers show the blocked poster in direct search.</p>
 <div id="blockedList"></div>
 </div>
 
-<div class="card" style="display:none">
-<h2>GitHub Token (not needed)</h2>
-<p class="hint">Create a fine-grained token at <code>github.com/settings/tokens</code> for this website repository with <b>Contents: Read and write</b> permission, then paste it here. It is saved only in this browser.</p>
-<label for="ghToken">GitHub token</label>
-<input id="ghToken" type="password" placeholder="github_pat_...">
-<button class="secondary" id="saveTokenBtn" type="button">Save Token</button>
-<span id="tokenStatus" class="hint" style="margin-left:8px;font-weight:700"></span>
-</div>
-
-<div class="card">
+<div class="card" id="secCustomize">
 <h2>Customize — Theme &amp; Background</h2>
 <p class="hint">Change the website theme colour, homepage title/photo and this admin portal background. Pick a preset or your own colours, upload photos, then press <b>Save Customization</b> — it saves live on the website server for everyone. Leave title blank to keep the default.</p>
 <label for="cPreset">Theme Preset</label>
@@ -223,7 +234,7 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <div id="cMsg"></div>
 </div>
 
-<div class="card">
+<div class="card" id="secPassword">
 <h2>Change Password</h2>
 <label for="curPass">Current password</label>
 <input id="curPass" type="password">
@@ -232,12 +243,12 @@ code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1px 6
 <button class="secondary" id="changePassBtn" type="button">Update Password</button>
 <div id="passMsg"></div>
 </div>
+<p class="admin-footer">Mohan Babu University &mdash; Student Results Portal &middot; Admin access only</p>
 </div>
 </div>
 <script src="data.js"></script>
 <script src="summary-data.js"></script>
 <script>
-var REPO="rajareddy7126/mohan-babu-university-results";
 var DEFAULT_PASS_HASH="240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
 var students=(window.STUDENTS_DATA||[]).slice();
 var blocked=(window.BLOCKED_ROLLS||[]).slice();
@@ -254,11 +265,8 @@ function sha256hex(text){
 }
 function msg(id,text,ok){var e=$(id);e.textContent=text;e.className=ok?'ok':'error';}
 function setStatus(t,ok){msg('statusMsg',t,ok);}
-function token(){return (localStorage.getItem('ghToken')||$('ghToken').value||'').trim();}
 function showPortal(){
   $('loginCard').classList.add('hidden'); $('portal').classList.remove('hidden');
-  $('ghToken').value=localStorage.getItem('ghToken')||'';
-  $('tokenStatus').textContent='Saving directly on the website server.';
   renderBlocked();
   refreshSummary();
 }
@@ -283,6 +291,7 @@ $('loginBtn').addEventListener('click',function(){
 $('password').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
 if(sessionStorage.getItem('adminLogged')==='1') showPortal();
 $('logoutBtn').addEventListener('click',function(){sessionStorage.removeItem('adminLogged');location.reload();});
+$('logoutTopBtn').addEventListener('click',function(){sessionStorage.removeItem('adminLogged');location.reload();});
 function studentName(roll){
   for(var i=0;i<students.length;i++){ if(students[i].r.toUpperCase()===roll) return students[i].n; }
   return '';
@@ -418,15 +427,6 @@ previewBox.addEventListener('drop',function(e){
   if(file) loadPosterFile(file);
 });
 $('downloadPosterBtn').addEventListener('click',function(){applyForm();downloadPoster();});
-function genData(){
-  return 'window.STUDENTS_DATA='+JSON.stringify(students)+';\nwindow.BLOCKED_ROLLS='+JSON.stringify(blocked)+';\nwindow.BLOCKED_POSTERS='+JSON.stringify(blockedPosters)+';\nwindow.BLOCKED_MESSAGES='+JSON.stringify(blockedMessages)+';\n';
-}
-function downloadData(){
-  var a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([genData()],{type:'text/javascript'}));
-  a.download='data.js'; a.click(); URL.revokeObjectURL(a.href);
-}
-$('downloadBtn').addEventListener('click',function(){applyForm();downloadData();setStatus('data.js downloaded. Replace the old data.js on the website with this file to make changes live.',true);});
 function applyForm(){
   if(!selected) return false;
   selected.n=$('fName').value.trim()||selected.n;
@@ -444,35 +444,6 @@ function applyForm(){
     delete blockedMessages[roll]; delete blockedPosters[roll];
   }
   return true;
-}
-function b64encode(text){
-  var bytes=new TextEncoder().encode(text), bin='', chunk=0x8000;
-  for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
-  return btoa(bin);
-}
-function b64decode(b64){return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g,'')),function(c){return c.charCodeAt(0);}));}
-function ghHeaders(){return {'Authorization':'Bearer '+token(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
-function ghGetFile(path){
-  return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path+'?ref=main',{headers:ghHeaders()}).then(function(r){
-    if(!r.ok) throw new Error('GitHub read failed for '+path+' ('+r.status+')');
-    return r.json();
-  });
-}
-function ghPutFile(path,text,message){
-  return ghGetFile(path).then(function(cur){
-    return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method:'PUT',headers:ghHeaders(),body:JSON.stringify({message:message,branch:'main',sha:cur.sha,content:b64encode(text)})});
-  }).then(function(r){
-    if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
-  });
-}
-function ghPutBinary(path,b64,message){
-  return ghGetFile(path).catch(function(){return {sha:undefined};}).then(function(cur){
-    var body={message:message,branch:'main',content:b64};
-    if(cur && cur.sha) body.sha=cur.sha;
-    return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
-  }).then(function(r){
-    if(!r.ok) return r.text().then(function(t){throw new Error('GitHub save failed for '+path+': '+t.slice(0,220));});
-  });
 }
 function quickBlockStatus(){
   var roll=$('blockRoll').value.trim().toUpperCase();
@@ -523,11 +494,6 @@ $('saveBtn').addEventListener('click',function(){
   }).catch(function(e){
     btn.disabled=false; setStatus('Save failed: '+e.message+' — please logout and login again, then try once more.',false);
   });
-});
-$('saveTokenBtn').addEventListener('click',function(){
-  var t=$('ghToken').value.trim();
-  if(t) localStorage.setItem('ghToken',t); else localStorage.removeItem('ghToken');
-  $('tokenStatus').textContent=t?'Token saved in this browser.':'No token — Save will download data.js.';
 });
 function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function summaryList(){
