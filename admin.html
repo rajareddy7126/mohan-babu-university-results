@@ -420,7 +420,7 @@ function loadPosterFile(file){
       document.getElementById('blockedEditor').classList.remove('hidden');
     }
     drawPosterPreview();
-    if(typeof setStatus==='function') setStatus('Image ready — check the poster preview, then Save Changes.',true);
+    if(typeof setStatus==='function') setStatus(img.width<1200?('Warning: this photo is only '+img.width+'px wide — it will look blurry on the full-screen poster. Please upload the original HD photo file instead.'):('Image ready — check the poster preview, then Save Changes.'),img.width>=1200);
   };
   img.src=URL.createObjectURL(file);
   return true;
@@ -808,6 +808,7 @@ function loadCropImage(key,url){
     var e=cropEls(key);
     if(e.box&&e.box.classList) e.box.classList.remove('hidden');
     syncCropSliders(key); renderCrop(key);
+    if(img.width<1200) msg('cMsg','Warning: this photo is only '+img.width+'px wide — it will look blurry when shown big. Please upload the original HD photo file instead.',false);
   };
   img.src=url;
 }
