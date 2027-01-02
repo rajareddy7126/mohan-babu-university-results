@@ -224,6 +224,9 @@ button:active{transform:scale(.98)}
 <input id="cTitle" type="text" placeholder="Leave blank = Mohan Babu University">
 <label for="cSubtitle">Website Subtitle (homepage line below title)</label>
 <input id="cSubtitle" type="text" placeholder="Leave blank = Student Results — Direct Search">
+<label for="cNotice">Student Message (corner notice on homepage)</label>
+<input id="cNotice" type="text" placeholder="e.g. I-Semester results are available. Contact the office for corrections.">
+<p class="hint" style="margin-top:6px">Shows as a small box in the bottom corner of the homepage for students. Leave blank to hide it.</p>
 <label for="cThemeImg">Homepage Photo (big photo on homepage)</label>
 <input id="cThemeImg" type="file" accept="image/*">
 <img id="cThemePreview" class="cpreview" alt="Homepage photo preview">
@@ -713,6 +716,7 @@ function fillCustomFields(s){
   $('cNavy').value=validHex(s.navy,base.navy);
   $('cTitle').value=s.title||'';
   $('cSubtitle').value=s.subtitle||'';
+  $('cNotice').value=s.notice||'';
   setCustomPreview('cThemePreview',removeThemeFlag?'':(s.themeImageUrl?s.themeImageUrl+'?v='+Date.now():''));
   setCustomPreview('cAdminPreview',currentAdminBgUrl()?currentAdminBgUrl()+'?v='+Date.now():'');
   savedSettings=s;
@@ -930,7 +934,7 @@ $('cRemoveAdminBtn').addEventListener('click',function(){
 });
 $('cResetBtn').addEventListener('click',function(){
   $('cPreset').value='default'; $('cAccent').value=THEME_PRESETS.default.accent; $('cNavy').value=THEME_PRESETS.default.navy;
-  $('cTitle').value=''; $('cSubtitle').value='';
+  $('cTitle').value=''; $('cSubtitle').value=''; $('cNotice').value='';
   pendingThemeB64=null; pendingAdminB64=null; pendingAdminPreviewUrl=''; removeThemeFlag=true; removeAdminFlag=true;
   hideCrop('theme'); hideCrop('admin');
   $('cThemeImg').value=''; $('cAdminBg').value='';
@@ -946,6 +950,7 @@ $('cSaveBtn').addEventListener('click',function(){
     navy:$('cNavy').value,
     title:$('cTitle').value.trim(),
     subtitle:$('cSubtitle').value.trim(),
+    notice:$('cNotice').value.trim(),
     themeImageBase64:pendingThemeB64,
     adminBgBase64:pendingAdminB64,
     removeThemeImage:removeThemeFlag,

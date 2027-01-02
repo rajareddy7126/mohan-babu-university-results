@@ -52,6 +52,7 @@ module.exports = async (req, res) => {
         navy: validColor(incoming.navy, (presetColors[preset] || presetColors.default).navy),
         title: String(incoming.title || '').trim().slice(0, 80),
         subtitle: String(incoming.subtitle || '').trim().slice(0, 120),
+        notice: String(incoming.notice || '').trim().slice(0, 500),
         themeImageUrl: cur.themeImageUrl || '',
         adminBgUrl: cur.adminBgUrl || ''
       };
