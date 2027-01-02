@@ -134,6 +134,7 @@ function festivalFor(iso){
   var now=new Date();
   var iso=now.getFullYear()+"-"+pad2(now.getMonth()+1)+"-"+pad2(now.getDate());
   var r=festivalFor(iso);
+  if(!r.today) return;
   var names=r.items.map(function(f){return f[2];}).join(' \u2022 ');
   var msgs=r.items.map(function(f){return f[3];}).join(' ');
   document.getElementById('festivalTitle').textContent=(r.today?"\uD83C\uDF89 ":"Upcoming: ")+names+(r.today?" \uD83C\uDF89":"");
