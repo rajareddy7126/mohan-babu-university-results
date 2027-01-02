@@ -186,7 +186,7 @@ button:active{transform:scale(.98)}
 <label for="fBlockImg">Blocked Image (upload, paste or drop photo for this number)</label>
 <input id="fBlockImg" type="file" accept="image/*">
 <p class="hint" style="margin-top:8px">You can directly <b>paste an image here with Ctrl+V</b> (click this area first, then paste), drag &amp; drop an image on the preview, or upload above. Poster preview — message is written at the bottom of your image:</p>
-<canvas id="posterPreview" width="500" height="500" style="max-width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc"></canvas>
+<canvas id="posterPreview" width="800" height="800" style="max-width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc"></canvas>
 <button class="ghost" id="downloadPosterBtn" type="button">Download Poster Instead</button>
 </div>
 <button id="saveBtn" type="button">Save Changes</button>
@@ -229,7 +229,7 @@ button:active{transform:scale(.98)}
 <div id="cThemeDrop" class="dropzone" tabindex="0">Click here, then paste an image with Ctrl+V &mdash; or drag &amp; drop an image here. It becomes the homepage photo instantly (then press Save Customization).</div>
 <div id="cThemeCropBox" class="cropbox hidden">
 <label>Crop Preview &mdash; drag the image to move it, or use the sliders</label>
-<canvas id="cThemeCrop" class="cropcanvas" width="1200" height="800"></canvas>
+<canvas id="cThemeCrop" class="cropcanvas" width="1920" height="1280"></canvas>
 <div class="row"><div><label for="cThemeZoom">Zoom</label><input id="cThemeZoom" type="range" min="1" max="3" step="0.01" value="1"></div><div><label for="cThemePosX">Move Left / Right</label><input id="cThemePosX" type="range" min="0" max="100" value="50"></div><div><label for="cThemePosY">Move Up / Down</label><input id="cThemePosY" type="range" min="0" max="100" value="50"></div></div>
 </div>
 <div class="row" style="margin-top:2px"><button class="ghost" id="cRemoveThemeBtn" type="button">Remove Homepage Photo</button></div>
@@ -239,7 +239,7 @@ button:active{transform:scale(.98)}
 <div id="cAdminDrop" class="dropzone" tabindex="0">Click here, then paste an image with Ctrl+V &mdash; or drag &amp; drop an image here. It becomes the admin background instantly (then press Save Customization).</div>
 <div id="cAdminCropBox" class="cropbox hidden">
 <label>Crop Preview &mdash; drag the image to move it, or use the sliders</label>
-<canvas id="cAdminCrop" class="cropcanvas" width="1200" height="800"></canvas>
+<canvas id="cAdminCrop" class="cropcanvas" width="1920" height="1280"></canvas>
 <div class="row"><div><label for="cAdminZoom">Zoom</label><input id="cAdminZoom" type="range" min="1" max="3" step="0.01" value="1"></div><div><label for="cAdminPosX">Move Left / Right</label><input id="cAdminPosX" type="range" min="0" max="100" value="50"></div><div><label for="cAdminPosY">Move Up / Down</label><input id="cAdminPosY" type="range" min="0" max="100" value="50"></div></div>
 </div>
 <div class="row" style="margin-top:2px"><button class="ghost" id="cRemoveAdminBtn" type="button">Remove Admin Background</button></div>
@@ -341,7 +341,7 @@ function selectStudent(s){
 }
 function loadPosterPreview(roll){
   var path=blockedPosters[roll];
-  var ctx=$('posterPreview').getContext('2d'); ctx.clearRect(0,0,500,500);
+  var pc=$('posterPreview'), ctx=pc.getContext('2d'); ctx.clearRect(0,0,pc.width,pc.height);
   if(!path) return;
   var img=new Image();
   img.onload=function(){posterImage=img;drawPosterPreview();};
@@ -357,31 +357,33 @@ function wrapLines(ctx,text,maxW){
   return lines;
 }
 function makePosterCanvas(){
-  var c=document.createElement('canvas'); c.width=1000; c.height=1000;
+  var W=1600, H=1600, S=W/1000;
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
   var ctx=c.getContext('2d');
-  ctx.fillStyle='#111827'; ctx.fillRect(0,0,1000,1000);
+  ctx.fillStyle='#111827'; ctx.fillRect(0,0,W,H);
   if(posterImage){
-    var scale=Math.max(1000/posterImage.width,1000/posterImage.height);
+    var scale=Math.max(W/posterImage.width,H/posterImage.height);
     var dw=posterImage.width*scale, dh=posterImage.height*scale;
-    ctx.drawImage(posterImage,(1000-dw)/2,(1000-dh)/2,dw,dh);
+    ctx.drawImage(posterImage,(W-dw)/2,(H-dh)/2,dw,dh);
   }
   var text=($('fBlockMsg').value||'').trim();
   if(text){
-    ctx.font='bold 84px Arial, sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
-    var lines=wrapLines(ctx,text,880), lh=104, y=1000-lines.length*lh-34;
+    ctx.font='bold '+Math.round(84*S)+'px Arial, sans-serif'; ctx.textAlign='center'; ctx.lineJoin='round';
+    var lines=wrapLines(ctx,text,880*S), lh=104*S, y=H-lines.length*lh-34*S;
     lines.forEach(function(line){
-      ctx.strokeStyle='#ffffff'; ctx.lineWidth=13; ctx.strokeText(line,500,y+84);
-      ctx.fillStyle='#dc2626'; ctx.fillText(line,500,y+84);
-      ctx.strokeStyle='#000000'; ctx.lineWidth=2; ctx.strokeText(line,500,y+84);
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=13*S; ctx.strokeText(line,W/2,y+84*S);
+      ctx.fillStyle='#dc2626'; ctx.fillText(line,W/2,y+84*S);
+      ctx.strokeStyle='#000000'; ctx.lineWidth=2*S; ctx.strokeText(line,W/2,y+84*S);
       y+=lh;
     });
   }
   return c;
 }
 function drawPosterPreview(){
-  var ctx=$('posterPreview').getContext('2d');
-  ctx.clearRect(0,0,500,500);
-  ctx.drawImage(makePosterCanvas(),0,0,500,500);
+  var pc=$('posterPreview');
+  var ctx=pc.getContext('2d');
+  ctx.clearRect(0,0,pc.width,pc.height);
+  ctx.drawImage(makePosterCanvas(),0,0,pc.width,pc.height);
 }
 function posterToBase64(){
   return new Promise(function(resolve){
@@ -391,7 +393,7 @@ function posterToBase64(){
         for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
         resolve(btoa(bin));
       });
-    },'image/jpeg',0.9);
+    },'image/jpeg',0.95);
   });
 }
 function downloadPoster(){
@@ -399,7 +401,7 @@ function downloadPoster(){
   makePosterCanvas().toBlob(function(blob){
     var a=document.createElement('a');
     a.href=URL.createObjectURL(blob); a.download='blocked-'+selected.r+'.jpg'; a.click(); URL.revokeObjectURL(a.href);
-  },'image/jpeg',0.9);
+  },'image/jpeg',0.95);
 }
 $('fBlocked').addEventListener('change',function(){$('blockedEditor').classList.toggle('hidden',!this.checked);});
 $('fBlockMsg').addEventListener('input',function(){if(posterImage)drawPosterPreview();});
@@ -717,7 +719,7 @@ function loadCustomSettings(){
 function fileToJpegB64(file,cb){
   var img=new Image();
   img.onload=function(){
-    var max=1600, w=img.width, h=img.height;
+    var max=2560, w=img.width, h=img.height;
     if(w>max||h>max){ var sc=max/Math.max(w,h); w=Math.round(w*sc); h=Math.round(h*sc); }
     var c=document.createElement('canvas'); c.width=w; c.height=h;
     var ctx=c.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
@@ -727,7 +729,7 @@ function fileToJpegB64(file,cb){
         for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
         cb(btoa(bin));
       });
-    },'image/jpeg',0.85);
+    },'image/jpeg',0.92);
   };
   img.src=URL.createObjectURL(file);
 }
@@ -784,7 +786,7 @@ function renderCrop(key){
         for(var i=0;i<bytes.length;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
         if(key==='theme') pendingThemeB64=btoa(bin); else pendingAdminB64=btoa(bin);
       });
-    },'image/jpeg',0.85);
+    },'image/jpeg',0.92);
   },120);
 }
 function loadCropImage(key,url){
