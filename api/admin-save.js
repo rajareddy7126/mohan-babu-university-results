@@ -29,14 +29,15 @@ module.exports = async (req, res) => {
   try {
     if (action === 'verify') { res.status(200).json({ ok: true }); return; }
     if (action === 'saveSettings') {
-      const presets = ['default', 'blue', 'green', 'purple', 'orange', 'pink', 'custom'];
+      const presets = ['default', 'blue', 'green', 'purple', 'orange', 'pink', 'bw', 'custom'];
       const presetColors = {
         default: { accent: '#b91c1c', navy: '#16294d' },
         blue:    { accent: '#2563eb', navy: '#1e3a5f' },
         green:   { accent: '#15803d', navy: '#14532d' },
         purple:  { accent: '#7c3aed', navy: '#4c1d95' },
         orange:  { accent: '#ea580c', navy: '#7c2d12' },
-        pink:    { accent: '#db2777', navy: '#831843' }
+        pink:    { accent: '#db2777', navy: '#831843' },
+        bw:      { accent: '#111827', navy: '#000000' }
       };
       function validColor(c, fallback) {
         c = String(c || '').trim();

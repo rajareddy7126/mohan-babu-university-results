@@ -212,6 +212,7 @@ button:active{transform:scale(.98)}
 <option value="purple">Purple</option>
 <option value="orange">Orange</option>
 <option value="pink">Pink</option>
+<option value="bw">Black &amp; White</option>
 <option value="custom">Custom Colours</option>
 </select>
 <div class="theme-swatches" id="cSwatches"></div>
@@ -672,7 +673,8 @@ var THEME_PRESETS={
   green:{accent:'#15803d',navy:'#14532d',label:'Green'},
   purple:{accent:'#7c3aed',navy:'#4c1d95',label:'Purple'},
   orange:{accent:'#ea580c',navy:'#7c2d12',label:'Orange'},
-  pink:{accent:'#db2777',navy:'#831843',label:'Pink'}
+  pink:{accent:'#db2777',navy:'#831843',label:'Pink'},
+  bw:{accent:'#111827',navy:'#000000',label:'Black & White'}
 };
 var pendingThemeB64=null, pendingAdminB64=null, removeThemeFlag=false, removeAdminFlag=false, savedSettings=null, pendingAdminPreviewUrl='';
 function validHex(c,fb){ c=String(c||'').trim(); return /^#[0-9a-fA-F]{6}$/.test(c)?c.toLowerCase():fb; }
